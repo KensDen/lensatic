@@ -190,6 +190,7 @@ struct CountedLabel: View {
             Spacer()
             Text("\(count)").font(DS.sectionLabel).foregroundStyle(Palette.fg2)
         }
+        .sectionInset()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }

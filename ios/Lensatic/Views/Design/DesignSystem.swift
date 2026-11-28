@@ -224,6 +224,12 @@ struct SectionLabel: View {
     }
 }
 
+extension View {
+    /// A section's label or note on a plain page, inset to its cards' text edge, where a system list sets its own
+    /// section headers (Round 7, the fresh-eyes review: plain pages had them on the cards' outer edge instead).
+    func sectionInset() -> some View { padding(.horizontal, 16) }
+}
+
 /// A short text with the whole text one tap down, under the one Read More rule (ReadMore.worthIt, content release 1.0.1):
 /// where the rule fails, the whole text shows and there is no control. Every such control in the app is this view.
 struct ExpandableText: View {
@@ -373,14 +379,17 @@ struct Pill: View {
 }
 
 /// A row of chips that scrolls sideways (Round 7, rule 5: anything cut off shows that it scrolls). Where there are
-/// more chips than the row shows, its last points fade into the ground it sits on under a small mark, so a chip the
-/// edge cuts is plainly one of more; the last chip scrolls clear of the fade. The row keeps to its container's inset:
-/// let out past it with a negative padding (to run to a card's edge), the scroll view no longer scrolled to a chip
-/// that a UI test asked for, and a mask did the same. The fade is an overlay in the ground's colour.
-struct ChipRow<Chips: View>: View {
+/// more chips than the row shows, its last points fade into the ground it sits on, so a chip the edge cuts is plainly
+/// one of more; and a row may end in a chip that does not scroll (Home's "All 19"), the plain way to the rest. The row
+/// keeps to its container's inset: let out past it with a negative padding, or under a mask, the scroll view no longer
+/// scrolled to a chip that a UI test asked for. The fade is an overlay in the ground's colour. (A drawn mark at the
+/// edge was tried and read as a stray bracket: the fresh-eyes review.)
+struct ChipRow<Chips: View, End: View>: View {
     /// The colour under the row: the card's fill, or the page's.
     var ground: Color = Palette.bg2
     @ViewBuilder var chips: Chips
+    /// A chip pinned at the row's end, clear of the scrolling ones.
+    @ViewBuilder var end: End
     @State private var content: CGFloat = 0
     @State private var room: CGFloat = 0
     @State private var atEnd = false
@@ -389,9 +398,12 @@ struct ChipRow<Chips: View>: View {
     var body: some View {
         // at the accessibility sizes one chip can be wider than the row: the chips wrap onto lines instead, all in view
         if typeSize.isAccessibilitySize {
-            FlowLayout(spacing: 8) { chips }
+            FlowLayout(spacing: 8) { chips; end }
         } else {
-            row
+            HStack(spacing: 8) {
+                row
+                end
+            }
         }
     }
 
@@ -400,24 +412,24 @@ struct ChipRow<Chips: View>: View {
         let more = content > room + 1 && !atEnd
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) { chips }
-                .padding(.trailing, 44)
-                .background(GeometryReader { g in Color.clear.preference(key: ChipRowWidth.self, value: g.size.width - 44) })
+                .padding(.trailing, 24)
+                .background(GeometryReader { g in Color.clear.preference(key: ChipRowWidth.self, value: g.size.width - 24) })
         }
         .onPreferenceChange(ChipRowWidth.self) { content = $0 }
         .background(GeometryReader { g in Color.clear.onAppear { room = g.size.width }.onChange(of: g.size.width) { _, w in room = w } })
         .trackingEnd($atEnd)
         .overlay(alignment: .trailing) {
             if more {
-                HStack(spacing: 0) {
-                    LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing).frame(width: 28)
-                    // clear ground for the mark, so it never sits on a chip's words
-                    ground.frame(width: 16).overlay {
-                        Image(systemName: "chevron.compact.right").font(.body.weight(.semibold)).foregroundStyle(Palette.fg2)
-                    }
-                }
-                .allowsHitTesting(false).accessibilityHidden(true)
+                LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing).frame(width: 36)
+                    .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
+    }
+}
+
+extension ChipRow where End == EmptyView {
+    init(ground: Color = Palette.bg2, @ViewBuilder chips: () -> Chips) {
+        self.init(ground: ground, chips: chips, end: { EmptyView() })
     }
 }
 
@@ -690,7 +702,6 @@ struct ListRow: View {
     let title: String
     var subtitle: String?
     var icon: IconName?
-    var iconColor: Color = Palette.fg
     var highlighted = false
     /// A short value beside the title (the Welcome screen's step count, content release 1.0.1).
     var detail: String?
@@ -705,7 +716,7 @@ struct ListRow: View {
             // trailhead's name broke inside its words on a 390-point phone)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    if let icon { Icon(icon, size: 28, color: iconColor, lineWidth: 1.8) }
+                    if let icon { IconTile(icon: icon) }
                     Spacer()
                     Chevron()
                 }
@@ -725,15 +736,15 @@ struct ListRow: View {
     }
 
     private var standard: some View {
-        HStack(spacing: 14) {
-            if let icon { Icon(icon, size: 28, color: iconColor, lineWidth: 1.8) }
-            // the title has the row's width to itself; the value joins the line under it (Round 7: beside the title it
-            // broke "Department of War Component" in two on every phone)
+        HStack(spacing: 12) {
+            if let icon { IconTile(icon: icon) }
+            // the title has the row's width to itself, and the value is always the line under the subtitle (Round 7:
+            // beside the title it broke "Department of War Component" in two on every phone; joined to the subtitle it
+            // sat on that line in some rows and under it in others)
             VStack(alignment: .leading, spacing: 2) {
                 Text(noOrphan(title)).font(DS.rowTitle).foregroundStyle(Palette.fg).accessibilityLabel(title)
-                if subtitle != nil || detail != nil {
-                    MetaLine(parts: [subtitle, detail].compactMap { $0 }, separator: " \u{00B7} ", font: DS.caption)
-                }
+                if let subtitle { Text(subtitle).font(DS.caption).foregroundStyle(Palette.fg2) }
+                if let detail { Text(detail).font(DS.caption).foregroundStyle(Palette.fg2) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading)
@@ -755,16 +766,17 @@ struct ScreenHeader<Trailing: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        // at the accessibility sizes the control goes under the title, so the eyebrow and title keep the full width
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(alignment: .bottom))
-        layout {
-            VStack(alignment: .leading, spacing: 4) {
-                if let eyebrow { Eyebrow(text: eyebrow) }
+        // the eyebrow has the row's whole width (Round 7: beside the control "DEPARTMENT OF WAR COMPONENT" broke in two
+        // with half the row free); at the accessibility sizes the control goes under the title
+        VStack(alignment: .leading, spacing: 4) {
+            if let eyebrow { Eyebrow(text: eyebrow) }
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+            layout {
                 Text(title).font(DS.largeTitle).foregroundStyle(Palette.fg).accessibilityAddTraits(.isHeader)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 12) }
+                trailing
             }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 12) }
-            trailing
         }
     }
 }
@@ -847,17 +859,28 @@ extension View {
 /// 44. A section, a reference row and a framework are each told apart by the symbol and the name beside it, never by a
 /// colour of their own. The hero's tile is the accent.
 struct IconTile: View {
-    let symbol: String
+    var symbol: String = ""
+    /// One of the app's own line icons in the tile instead of an SF Symbol: a section that has a tab wears the tab's
+    /// icon, so Home's card and the tab bar show one glyph for one thing (the fresh-eyes review).
+    var icon: IconName?
     var prominent = false
     var base: CGFloat = 32
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     var body: some View {
         let side = min(base * scale, max(44, base))
-        Image(systemName: symbol)
-            .font(.subheadline.weight(.semibold))
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .foregroundStyle(prominent ? Palette.onAccent : Palette.fg)
+        Group {
+            if let icon {
+                IconShape(paths: icon.paths)
+                    .stroke(prominent ? Palette.onAccent : Palette.fg, style: StrokeStyle(lineWidth: 2 * side / 32 * 18 / 24, lineCap: .round, lineJoin: .round))
+                    .frame(width: side * 18 / 32, height: side * 18 / 32)
+            } else {
+                Image(systemName: symbol)
+                    .font(.subheadline.weight(.semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundStyle(prominent ? Palette.onAccent : Palette.fg)
+            }
+        }
             .frame(width: side, height: side)
             .background(prominent ? Palette.accent : Palette.bg3, in: RoundedRectangle(cornerRadius: side * 0.26, style: .continuous))
             .overlay {

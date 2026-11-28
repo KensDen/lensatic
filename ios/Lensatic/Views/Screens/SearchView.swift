@@ -153,16 +153,9 @@ struct SearchView: View {
             .accessibilityIdentifier("search-recent")
         }
         SwiftUI.Section {
-            Group {
-                if typeSize.isAccessibilitySize {
-                    // one row that scrolls sideways, so the chips never fill the screen at the largest sizes (build 6)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) { starters }
-                    }
-                } else {
-                    FlowLayout(spacing: 8) { starters }
-                }
-            }
+            // wrapped onto lines at every size (Round 7: at the accessibility sizes they were one row cut mid-word at the
+            // edge with no sign that it scrolled)
+            FlowLayout(spacing: 8) { starters }
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)

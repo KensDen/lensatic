@@ -80,7 +80,7 @@ struct MyPathView: View {
                     // a finished path: what to do next, then the checked steps one tap down (build 6)
                     if complete { whereNext(door) }
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionLabel(text: "Your steps")
+                        SectionLabel(text: "Your steps").sectionInset()
                         if complete {
                             Button { showDone.toggle() } label: {
                                 ResultRow(title: model.store.label(showDone ? "pathHideDone" : "pathShowDone"),
@@ -105,7 +105,7 @@ struct MyPathView: View {
                     // who should start at another trailhead (content release 1.0.1, 6.8): after the steps, as on the website
                     if let elsewhere = door.notYours {
                         VStack(alignment: .leading, spacing: 8) {
-                            SectionLabel(text: model.store.label("notYours"))
+                            SectionLabel(text: model.store.label("notYours")).sectionInset()
                             Text(keepWhole(elsewhere)).font(DS.step).foregroundStyle(Palette.fg2).lineSpacing(2)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .lxCard()
@@ -115,7 +115,7 @@ struct MyPathView: View {
                     // Industry and Academia's two contract cases (R5), under the steps
                     if let landings = door.landings, !landings.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            SectionLabel(text: "If a contract applies")
+                            SectionLabel(text: "If a contract applies").sectionInset()
                             self.landings(landings)
                         }
                     }
@@ -222,7 +222,7 @@ struct MyPathView: View {
     @ViewBuilder private func whereNext(_ door: Door) -> some View {
         let site = model.library.site
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: model.store.label("pathNext"))
+            SectionLabel(text: model.store.label("pathNext")).sectionInset()
             VStack(spacing: 0) {
                 nextRow(TileRow(icon: RowIcon.guide, title: site.guideTitle, subtitle: model.guideStatus.line), "path-next-guide") {
                     model.push(.guide)
@@ -267,7 +267,7 @@ struct MyPathView: View {
     @ViewBuilder private func noPath(_ door: Door) -> some View {
         let rest = Rules.firstSentence(door.paragraph.value ?? "").rest
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: "Where to start")
+            SectionLabel(text: "Where to start").sectionInset()
             if !rest.isEmpty {
                 Text(rest).font(DS.step).foregroundStyle(Palette.fg).lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -433,7 +433,7 @@ struct WhatChanged: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: "What changed")
+            SectionLabel(text: "What changed").sectionInset()
             ForEach(items.prefix(WhatChanged.shown)) { item in ChangeRow(item: item, isNew: true) }
             Button { model.push(.changes) } label: { ResultRow(title: "See All Changes", trailing: true) }
                 .buttonStyle(.plain)

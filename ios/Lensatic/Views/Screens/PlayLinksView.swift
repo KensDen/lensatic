@@ -23,11 +23,13 @@ struct PlayLinksSection: View {
                         .font(DS.caption).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("play-links-count")
                 }
+                .sectionInset()
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
                 // whose judgment the links are, said before the first of them (the fresh-eyes review, P5-3)
                 if let basis = L.playLinks?.basis {
                     Text(basis).font(DS.caption).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+                        .sectionInset()
                         .accessibilityIdentifier("play-links-basis")
                 }
                 ForEach(links) { link in
@@ -219,20 +221,23 @@ struct HomeStory: View {
         let status = model.playsStatus.line
         VStack(alignment: .leading, spacing: 0) {
             Button { model.push(.plays) } label: {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
+                // the chevron shares the label's line, and the title and the line under it have the card's whole width
+                // (the fresh-eyes review: beside the chevron the title broke in two one text size up)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .center, spacing: 12) {
                         Eyebrow(text: dotted([site.playsName, site.playsTitle], separator: sep), color: Palette.accent, small: true)
-                        Text(story.title).font(DS.hero).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
-                        Text(wide ? story.line : story.short).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if wide || big {
-                            Text(status).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).padding(.top, 2)
-                        }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if !big { Chevron() }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .multilineTextAlignment(.leading)
-                    if !big { Chevron().padding(.top, 2) }
+                    Text(story.title).font(DS.hero).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                    Text(wide ? story.line : story.short).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if wide || big {
+                        Text(status).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).padding(.top, 2)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

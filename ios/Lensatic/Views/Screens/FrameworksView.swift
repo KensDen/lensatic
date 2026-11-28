@@ -30,9 +30,12 @@ struct FrameworksView: View {
                 ScreenHeader(title: AppTab.frameworks.title)
                 Text(L.catalog.intro).font(DS.step).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("frameworks-intro")
-                VStack(spacing: 6) {
+                // at the accessibility sizes the modes are rows, in a card as Explore's are in a list's section
+                VStack(spacing: typeSize.isAccessibilitySize ? 0 : 6) {
                     ModePicker(options: FrameworksMode.allCases.map { ($0, L.label($0.rawValue)) }, selection: $model.frameworksMode, identifier: "frameworks")
                 }
+                .padding(.horizontal, typeSize.isAccessibilitySize ? 16 : 0)
+                .card(fill: typeSize.isAccessibilitySize ? Palette.bg2 : .clear, stroke: typeSize.isAccessibilitySize ? Palette.line : .clear)
                 switch model.frameworksMode {
                 case .browse:
                     // the sidebar is one compact list: no jump row and no choice of view to make
@@ -132,7 +135,7 @@ struct FrameworksView: View {
             if !cards.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     CountedLabel(text: group.name, count: cards.count)
-                    Text(group.line).font(DS.caption).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+                    Text(group.line).font(DS.caption).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true).sectionInset()
                 }
                 .padding(.top, 6)
                 .id("group-\(group.id)")
@@ -174,6 +177,7 @@ struct FrameworksView: View {
                 SectionLabel(text: L.label("landsTitle"))
                 Text(L.label("landsLine")).font(DS.caption).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
             }
+            .sectionInset()
             .padding(.top, 6)
             grid {
                 ForEach(L.catalog.lands) { land in
@@ -206,11 +210,13 @@ struct FrameworksView: View {
                 if let a = model.compareA, let b = model.compareB, a != b { open(.pair(a, b)) }
             } label: {
                 Text(L.label("compareOpen")).font(DS.style(.subheadline, .semibold))
-                    // not yet ready: the page's own text on the quiet fill, with a hairline, so it still reads at full contrast
-                    .foregroundStyle(ready ? Palette.onAccent : Palette.fg)
+                    // ready: the primary button. Not yet ready: the same button in outline, the accent's words inside its
+                    // edge, so it reads as the button it will be and never as a third field under the two menus (the
+                    // fresh-eyes review), and still at full contrast
+                    .foregroundStyle(ready ? Palette.onAccent : Palette.accent)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(ready ? Palette.accent : Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(ready ? Palette.accent : Palette.line, lineWidth: 1))
+                    .background(ready ? Palette.accent : Color.clear, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(Palette.accent, lineWidth: ready ? 1 : 1.5))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -220,7 +226,7 @@ struct FrameworksView: View {
             .accessibilityIdentifier("compare-open")
         }
         .lxCard()
-        SectionLabel(text: L.label("compareNamed")).padding(.top, 6)
+        SectionLabel(text: L.label("compareNamed")).sectionInset().padding(.top, 6)
         ForEach(L.compares) { c in
             if let a = L.byId[c.a], let b = L.byId[c.b] {
                 Button { open(.compare(c.id)) } label: { ComparisonCard(comparison: c, a: a, b: b) }

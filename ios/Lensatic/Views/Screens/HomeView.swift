@@ -227,7 +227,8 @@ struct HomeView: View {
         // With a trailhead picked the card is titled by it, as the field guide's is by its route, and My Path
         // leads the status line, so the status stays on one line beside the trailhead's long name (Round 7)
         let path = model.pathStatus
-        HomeDoor(symbol: RowIcon.maps, title: path?.first ?? AppTab.path.title, line: lines ? model.store.label("homeMapsTitle") : nil,
+        // each section that has a tab wears the tab's own icon (Round 7, the fresh-eyes review)
+        HomeDoor(icon: AppTab.path.icon, title: path?.first ?? AppTab.path.title, line: lines ? model.store.label("homeMapsTitle") : nil,
                  status: path.map { [AppTab.path.title] + $0.dropFirst() } ?? [model.store.label("homePickTrailhead")],
                  identifier: "home-door-maps") {
             model.openMaps()
@@ -259,7 +260,9 @@ struct HomeView: View {
 /// line on what the section is for sits between the two. At the accessibility sizes the tile sits above the words,
 /// which keep the card's width.
 struct HomeDoor: View {
-    let symbol: String
+    var symbol: String = ""
+    /// The tab's own line icon, for a door whose section has a tab.
+    var icon: IconName?
     let title: String
     /// What the section is for, shown where there is room for it (the iPad).
     var line: String?
@@ -274,7 +277,7 @@ struct HomeDoor: View {
         let stacked = typeSize.isAccessibilitySize
         Button(action: open) {
             (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: line == nil ? .center : .top, spacing: 12))) {
-                IconTile(symbol: symbol)
+                IconTile(symbol: symbol, icon: icon)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                     if let line {
@@ -314,7 +317,7 @@ struct HomeFrameworks: View {
         VStack(alignment: .leading, spacing: 12) {
             Button { model.showFrameworks(.browse) } label: {
                 (big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
-                    IconTile(symbol: RowIcon.frameworks)
+                    IconTile(icon: AppTab.frameworks.icon)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L.label("homeFrameworksTitle").replacingOccurrences(of: "{count}", with: "\(L.frameworks.count)"))
                             .font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
@@ -332,7 +335,9 @@ struct HomeFrameworks: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("home-frameworks")
             // every featured framework in view where the card has the room (the iPad), a row that scrolls on a phone
-            if tall { FlowLayout(spacing: 8) { chips } } else { ChipRow { chips }.accessibilityIdentifier("home-featured") }
+            // the row ends in a chip that stays put, the way to all of them: it says the row is a part of more, whether
+            // or not a chip happens to be cut by the fade
+            if tall { FlowLayout(spacing: 8) { chips } } else { ChipRow { chips } end: { allChip }.accessibilityIdentifier("home-featured") }
             if tall { Spacer(minLength: 0) }
             if !compact {
                 (big ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
@@ -346,6 +351,21 @@ struct HomeFrameworks: View {
         }
         .frame(maxHeight: tall ? .infinity : nil, alignment: .topLeading)
         .lxCard(vertical: compact ? 12 : 16)
+    }
+
+    /// "All 19": the chip at the row's end, which opens the Frameworks tab as the card's own head does.
+    private var allChip: some View {
+        Button { model.showFrameworks(.browse) } label: {
+            Text("All \(model.frameworks.frameworks.count)").font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.accent)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Palette.bg3, in: Capsule())
+                .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("All \(model.frameworks.frameworks.count) frameworks")
+        .accessibilityIdentifier("home-frameworks-all")
     }
 
     /// The featured frameworks as chips, each one tap from Home.

@@ -14,7 +14,9 @@ struct SavedListRow: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(keepWhole(d.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
-                        Text(d.line).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                        // its kind and its place as a line of parts: never a dot left at a line's end (Round 7)
+                        MetaLine(parts: d.line.components(separatedBy: model.store.label("metaSeparator")), separator: model.store.label("metaSeparator"),
+                                 font: DS.style(.footnote))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
@@ -433,8 +435,8 @@ struct BlockView: View {
             }
         case .cards:
             VStack(alignment: .leading, spacing: 8) {
-                if let h = block.heading { SectionLabel(text: h) }
-                if let t = block.text { Text(keepWhole(t)).font(DS.step).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true) }
+                if let h = block.heading { SectionLabel(text: h).sectionInset() }
+                if let t = block.text { Text(keepWhole(t)).font(DS.step).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true).sectionInset() }
                 ForEach(Array(block.cards.enumerated()), id: \.offset) { j, c in CardBlock(card: c, accent: accent).id("block-\(index)-card-\(j)") }
             }
         case .table:
