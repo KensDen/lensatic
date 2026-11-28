@@ -27,7 +27,6 @@ struct ProseText: View {
             switch seg {
             case .text(_, let s, let target):
                 a.font = face(s)
-                if s == .monoStrong { a.foregroundColor = Palette.accent }
                 if let url = target?.url {
                     a.link = url
                     a.foregroundColor = Palette.accent

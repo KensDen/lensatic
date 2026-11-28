@@ -16,8 +16,9 @@ struct FrameworksView: View {
         if pane { model.selectPane(nav) } else { model.push(nav) }
     }
 
-    /// Whether the detail pane shows this screen at its root.
-    private func picked(_ nav: Nav) -> Bool { pane && model.paneRoot == nav && (model.paths[.frameworks] ?? []).isEmpty }
+    /// Whether the detail pane shows this screen, or a screen opened from it (Round 7: the pick keeps its mark while the
+    /// reader goes deeper in the detail pane, so the sidebar always says where they are).
+    private func picked(_ nav: Nav) -> Bool { pane && model.paneRoot == nav }
 
     var body: some View {
         @Bindable var model = model
@@ -273,7 +274,8 @@ struct FrameworksView: View {
             if let f = L.byId[check.frameworkId] {
                 let result = check.result(model.progress.answers(check.id))
                 Button { open(.check(check.id)) } label: {
-                    HStack(alignment: .center, spacing: 12) {
+                    // the tile on the title's line: centred on a card of four or five lines it floated (the fresh-eyes review)
+                    HStack(alignment: .top, spacing: 12) {
                         FrameworkTile(framework: f)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(check.title).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)

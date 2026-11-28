@@ -60,6 +60,8 @@ struct SearchView: View {
         }
         .listStyle(.insetGrouped)
         .lxListSurface()
+        // the title starts where every tab's does, close under the status bar (Round 7)
+        .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)
         .scrollDismissesKeyboard(.immediately)
         .hardTopEdge()

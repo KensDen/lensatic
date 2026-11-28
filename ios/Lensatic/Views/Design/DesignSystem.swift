@@ -90,8 +90,8 @@ struct MetaLine: View {
     /// as written.
     var tracking: CGFloat = 0
     var caps = false
-    @ScaledMetric(relativeTo: .subheadline) private var dot: CGFloat = 3
-    @ScaledMetric(relativeTo: .subheadline) private var gap: CGFloat = 6
+    @ScaledMetric(relativeTo: .subheadline) private var dot: CGFloat = 2.5
+    @ScaledMetric(relativeTo: .subheadline) private var gap: CGFloat = 5
 
     var body: some View {
         DotFlow(gap: gap, dot: dot) {
@@ -202,14 +202,25 @@ struct SectionLabel: View {
     var tracked = true
     @ScaledMetric(relativeTo: .caption) private var spacing: CGFloat = 0.96
 
+    /// The longest header set in mono capitals. A label of a few words reads in capitals; a sentence does not ("FAMILY
+    /// AC, ACCESS CONTROL: 43 CONTROLS AND ENHANCEMENTS", the fresh-eyes review), so a longer header is set as written,
+    /// in the footnote style, semibold.
+    static let capsLimit = 28
+
     var body: some View {
-        Text(text.uppercased())
-            .font(DS.sectionLabel)
-            .kerning(tracked ? spacing : 0)
-            .foregroundStyle(Palette.fg2)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(text)
-            .accessibilityAddTraits(.isHeader)
+        if text.count > SectionLabel.capsLimit {
+            Text(text).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg2)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        } else {
+            Text(text.uppercased())
+                .font(DS.sectionLabel)
+                .kerning(tracked ? spacing : 0)
+                .foregroundStyle(Palette.fg2)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(text)
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }
 
@@ -499,8 +510,10 @@ struct PrimaryButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: minHeight)
+            // the phone's full width, and no wider than a button reads as one in the iPad's column
+            .frame(maxWidth: 440, minHeight: minHeight)
             .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+            .frame(maxWidth: .infinity)
             .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
@@ -747,7 +760,7 @@ struct ScreenHeader<Trailing: View>: View {
             : AnyLayout(HStackLayout(alignment: .bottom))
         layout {
             VStack(alignment: .leading, spacing: 4) {
-                if let eyebrow { Eyebrow(text: eyebrow, color: Palette.accent) }
+                if let eyebrow { Eyebrow(text: eyebrow) }
                 Text(title).font(DS.largeTitle).foregroundStyle(Palette.fg).accessibilityAddTraits(.isHeader)
             }
             if !typeSize.isAccessibilitySize { Spacer(minLength: 12) }
@@ -796,6 +809,7 @@ struct LxCard: ViewModifier {
     /// The space inside the card: 16 points, or less up and down where a card is one compact row.
     var vertical: CGFloat = 16
     var radius: CGFloat = Radius.card
+    @Environment(\.colorScheme) private var scheme
 
     // the modifier's content type spelled out: the app's own Content (the content model) shadows the protocol's name
     func body(content: _ViewModifier_Content<LxCard>) -> some View {
@@ -808,8 +822,11 @@ struct LxCard: ViewModifier {
                 ZStack {
                     shape.fill(Palette.bg2)
                     if hero {
-                        shape.fill(Palette.accent.opacity(0.07))
-                        shape.strokeBorder(Palette.accent.opacity(0.45), lineWidth: 1)
+                        // on the dial the hero takes a light wash of the accent; on paper a wash of the olive greys the
+                        // card beside the white ones and it recedes (the fresh-eyes review), so there it stays white
+                        // under a firmer edge
+                        if scheme == .dark { shape.fill(Palette.accent.opacity(0.07)) }
+                        shape.strokeBorder(Palette.accent.opacity(scheme == .dark ? 0.45 : 0.7), lineWidth: scheme == .dark ? 1 : 1.5)
                     } else {
                         shape.strokeBorder(Palette.line, lineWidth: 1)
                     }
@@ -900,9 +917,14 @@ struct ListHeader: View {
     @ScaledMetric(relativeTo: .caption) private var spacing: CGFloat = 0.96
 
     var body: some View {
-        Text(text.uppercased()).font(DS.sectionLabel).kerning(spacing).foregroundStyle(Palette.fg2)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(text)
+        // a label in mono capitals; a longer header as written (SectionLabel.capsLimit)
+        if text.count > SectionLabel.capsLimit {
+            Text(text).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text(text.uppercased()).font(DS.sectionLabel).kerning(spacing).foregroundStyle(Palette.fg2)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(text)
+        }
     }
 }
 

@@ -3,19 +3,6 @@ import SwiftUI
 // The screens Home's doors and rows open (build 6: the Library tab's own screen became Home, HomeView.swift): the saved
 // list, the Field Guide and its chapters, the plays and one play, and the blocks they are drawn from.
 
-struct SavedRow: View {
-    @Environment(AppModel.self) private var model
-    let item: SavedItem
-
-    var body: some View {
-        if let d = model.describe(item) {
-            Button { model.open(item) } label: { ResultRow(title: d.title, line: d.line, trailing: true) }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("saved-\(item.key)")
-        }
-    }
-}
-
 /// A saved item as a native row in Home's Saved section (6.19): its title, and its kind and place as secondary text.
 struct SavedListRow: View {
     @Environment(AppModel.self) private var model
@@ -65,8 +52,11 @@ struct SavedListView: View {
 
     var body: some View {
         let saved = model.progress.saved.filter { model.describe($0) != nil }
-        DetailScreen(title: "Saved", identifier: "saved-screen") {
-            ForEach(saved, id: \.key) { SavedRow(item: $0) }
+        // Round 7: the same grouped rows as Home's Saved section, not a card to each item
+        ListScreen(title: "Saved", identifier: "saved-screen") {
+            SwiftUI.Section {
+                ForEach(saved, id: \.key) { SavedListRow(item: $0) }
+            }
         }
     }
 }

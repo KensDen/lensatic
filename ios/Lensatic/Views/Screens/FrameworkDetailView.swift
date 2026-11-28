@@ -25,13 +25,14 @@ struct FrameworkDetailView: View {
                         }
                         Text(f.purpose).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("framework-purpose")
-                        ProseText(run: words.prose[words.what], font: DS.style(.subheadline), color: Palette.fg2)
+                        // the body in the text colour and the note under it quieter (Round 7: the aside was the louder)
+                        ProseText(run: words.prose[words.what], font: DS.style(.subheadline), color: Palette.fg)
                         // what the screen does not show, said at the top and not left for the reader to find out
                         if let note = words.note {
                             // the mark sits on the note's first line, not beside its middle (Round 7)
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Image(systemName: "info.circle").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2).accessibilityHidden(true)
-                                ProseText(run: words.prose[note], font: DS.style(.subheadline), color: Palette.fg)
+                                ProseText(run: words.prose[note], font: DS.style(.subheadline), color: Palette.fg2)
                             }
                             .accessibilityIdentifier("framework-note")
                         }
@@ -256,7 +257,7 @@ struct FactRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+            Eyebrow(text: label, small: true)
             Text(short).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
             if let run {
                 ProseText(run: run, font: DS.style(.subheadline), color: Palette.fg2)

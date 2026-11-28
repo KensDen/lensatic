@@ -417,7 +417,8 @@ struct StepRow: View {
         // at the accessibility sizes a title runs past the 44-point control, so the row keeps its own inset (build 6:
         // the checked rows' text touched the row's edges at the largest sizes)
         .padding(.vertical, isNext ? 14 : typeSize.isAccessibilitySize ? 10 : 4)
-        .card(fill: isNext ? Palette.bg3 : Palette.bg2, stroke: isNext ? Palette.accent : Palette.line)
+        // the next step: the inset fill and its Next label and ring in the accent; the accent outline is the hero card's alone
+        .card(fill: isNext ? Palette.bg3 : Palette.bg2, stroke: isNext ? Palette.lineStrong : Palette.line)
     }
 }
 

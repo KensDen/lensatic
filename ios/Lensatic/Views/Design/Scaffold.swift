@@ -23,7 +23,7 @@ struct DetailScreen<Trailing: View, Content: View>: View {
                     trailing
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    if let eyebrow { Eyebrow(text: eyebrow, color: Palette.accent, small: true) }
+                    if let eyebrow { Eyebrow(text: eyebrow, small: true) }
                     Text(keepWhole(title)).font(DS.cardTitle).foregroundStyle(Palette.fg)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -75,22 +75,24 @@ struct ListScreen<Body: View>: View {
             Group {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 12) {
-                        if !paneRoot || saves != nil {
-                            HStack(spacing: 12) {
-                                if !paneRoot {
-                                    Button { dismiss() } label: { CircleIconLabel(icon: .chevronLeft) }
-                                        .buttonStyle(.plain)
-                                        .accessibilityLabel("Back")
-                                        .accessibilityIdentifier("back")
-                                        .lxHover()
-                                }
-                                Spacer()
-                                if let saves { BookmarkButton(item: saves) }
+                        // the row is kept on the pane's first screen too, empty where it holds no control (Round 7, the
+                        // fresh-eyes review): without it the title sat 40 points higher there than on every pushed
+                        // screen, and the list's rounded row clipped the eyebrow's first letter at its corner
+                        HStack(spacing: 12) {
+                            if !paneRoot {
+                                Button { dismiss() } label: { CircleIconLabel(icon: .chevronLeft) }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Back")
+                                    .accessibilityIdentifier("back")
+                                    .lxHover()
                             }
+                            Spacer()
+                            if let saves { BookmarkButton(item: saves) }
                         }
+                        .frame(minHeight: 44)
                         VStack(alignment: .leading, spacing: 4) {
-                            // Round 7: one screen header, here and on DetailScreen: the mono eyebrow in the accent over the title
-                            if let eyebrow { Eyebrow(text: eyebrow, color: Palette.accent, small: true) }
+                            // Round 7: one screen header, here and on DetailScreen: the mono eyebrow over the title
+                            if let eyebrow { Eyebrow(text: eyebrow, small: true) }
                             Text(keepWhole(title)).font(DS.cardTitle).foregroundStyle(Palette.fg)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityAddTraits(.isHeader)
@@ -229,14 +231,30 @@ struct ResultRow: View {
 /// (Palette.bg), so Library, Explore and the layer screens match Welcome, Search, My Path and the rest, and the tab bar,
 /// in light and dark. The rows take the card fill and the separators the palette's line through lxRows.
 extension View {
-    func lxListSurface() -> some View {
-        // Round 7: the page margin is 20 points on every screen, a system list's as a plain page's
-        scrollContentBackground(.hidden).background(Palette.bg).contentMargins(.horizontal, 20, for: .scrollContent)
-    }
+    func lxListSurface() -> some View { modifier(LxListSurface()) }
 
     /// Every row inside: the card fill (Palette.bg2, the fill of .card()) and the palette's hairline for the separators.
     /// A row that sets its own background (a header on the page colour, the AI column's tint) keeps it.
     func lxRows() -> some View {
         listRowBackground(Palette.bg2).listRowSeparatorTint(Palette.line).listSectionSeparatorTint(Palette.line)
+    }
+}
+
+/// A system list on the app's page (Round 7): the page colour under it, and the one column every screen keeps. The
+/// margin is 20 points on a phone, a system list's as a plain page's; where the screen is wider than the reading column
+/// (the iPad's single-pane screens) the margins grow so the list is the same 720-point column the plain pages are, and
+/// a pushed screen's back button does not jump sideways between a list and a page (the fresh-eyes review).
+struct LxListSurface: ViewModifier {
+    static let column: CGFloat = 720
+    @State private var width: CGFloat = 0
+
+    func body(content: _ViewModifier_Content<LxListSurface>) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background(Palette.bg)
+            .contentMargins(.horizontal, max(20, (width - LxListSurface.column) / 2), for: .scrollContent)
+            .background(GeometryReader { g in
+                Color.clear.onAppear { width = g.size.width }.onChange(of: g.size.width) { _, w in width = w }
+            })
     }
 }

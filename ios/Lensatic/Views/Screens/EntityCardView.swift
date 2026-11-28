@@ -47,7 +47,7 @@ struct EntityCardView: View {
                             .background(Palette.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
                         VStack(alignment: .leading, spacing: 2) {
-                            Eyebrow(text: facts.eyebrow, color: Palette.accent, small: true)
+                            Eyebrow(text: facts.eyebrow, small: true)
                             Text(e.displayName).font(DS.cardTitle).foregroundStyle(Palette.fg)
                                 .accessibilityAddTraits(.isHeader)
                                 .accessibilityIdentifier("card-title")
@@ -104,12 +104,13 @@ struct EntityCardView: View {
                     // the card's lists (build 6: the section 7 rule): what it answers, and what it goes with, each in the one
                     // card style under a header in the system's type
                     if let answers = facts.answers {
-                        VStack(alignment: .leading, spacing: 6) {
-                            SectionLabel(text: answers.label)
+                        // the label over its card, as Goes With is (Round 7)
+                        VStack(alignment: .leading, spacing: 8) {
+                            SectionLabel(text: answers.label).padding(.leading, 16)
                             Text(answers.text).font(DS.style(.callout)).foregroundStyle(Palette.fg)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .lxCard()
                         }
-                        .lxCard()
                     }
                     let goes = model.store.goesWith(e.id)
                     if !goes.isEmpty {

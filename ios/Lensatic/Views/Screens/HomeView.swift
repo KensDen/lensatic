@@ -27,7 +27,7 @@ struct HomeView: View {
             Group {
                 SwiftUI.Section {
                     masthead
-                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 8, trailing: 0))
+                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 8, trailing: 0))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     // Lensatic 2.0, Round 3: the lead story, agents as the new insiders, with its plays to start with. It
@@ -38,12 +38,8 @@ struct HomeView: View {
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
-                    // the secondary cards: the zero trust countdown and the way into the frameworks, then the doors
-                    lead
-                        .listRowInsets(HomeView.cardInsets)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                    doors
+                    // the secondary cards: the zero trust countdown, the way into the frameworks, and the doors
+                    secondary
                         .listRowInsets(HomeView.cardInsets)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
@@ -146,9 +142,14 @@ struct HomeView: View {
             Button(L.label("widgetAutomatic")) { model.progress.setWidgetDeadline(nil) }
             ForEach(choices) { c in Button(c.title) { model.progress.setWidgetDeadline(c.id) } }
         } label: {
-            TileRow(icon: RowIcon.widget, title: L.label("widgetDeadline"), subtitle: picked == nil ? L.label("widgetAutomaticLine") : nil,
-                    value: picked?.label ?? L.label("widgetAutomatic"))
-                .contentShape(Rectangle())
+            // a menu, and marked as one, where its neighbours carry the chevron of a row that opens a screen
+            HStack(spacing: 8) {
+                TileRow(icon: RowIcon.widget, title: L.label("widgetDeadline"), subtitle: picked == nil ? L.label("widgetAutomaticLine") : nil,
+                        value: picked?.label ?? L.label("widgetAutomatic"))
+                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2.opacity(0.7))
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
         }
         .accessibilityIdentifier("home-widget-deadline")
     }
@@ -176,59 +177,72 @@ struct HomeView: View {
         }
     }
 
-    /// The countdown to the next dated zero trust deadline, as a bearing on the compass, which opens the framework
-    /// that sets it; and the frameworks card. Side by side on the iPad, with the card's three ways in (Browse, Compare
-    /// and the self-checks). On a phone both are compact, one under the other (Ken's ruling 7, 14 November 2026: the
-    /// doors share the first screen of the smallest current iPhone at the default text size): the frameworks card is
-    /// its name and the row of frameworks to open; Compare and the self-checks are one tap on, in the Frameworks tab.
-    @ViewBuilder private var lead: some View {
-        let L = model.frameworks
+    /// The secondary cards, in one anatomy (a glyph or the dial, a title, a subtitle, a chevron): the countdown to the
+    /// next dated zero trust deadline, which opens the framework that sets it; the frameworks card; My Path; the field
+    /// guide. On a phone they are one column, compact, so all four share the first screen of the smallest current
+    /// iPhone at the default text size with the hero (Ken's ruling 7, 14 November 2026): the frameworks card is its
+    /// name and the row of frameworks to open, and Compare and the self-checks are one tap on, in the Frameworks tab.
+    /// On the iPad they are two columns of one height (Round 7, the fresh-eyes review: two rows of unequal cards left
+    /// half-empty ones): the countdown and the two doors on the left, and on the right the frameworks card with every
+    /// featured framework in view and its three ways in (Browse, Compare and the self-checks).
+    @ViewBuilder private var secondary: some View {
         let wide = sizeClass == .regular && !typeSize.isAccessibilitySize
-        let today = Date()
-        (wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))) {
-            if let d = model.homeCountdown(today: today), let days = d.days(from: today), let f = L.byId[d.frameworkId] {
-                Button { model.show(.framework(f.id)) } label: {
-                    CountdownCard(deadline: d, days: days, chevron: true, tall: wide, compact: !wide)
+        if wide {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(spacing: 12) {
+                    countdown
+                    doors(lines: true)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(L.label("countdownHint"))
-                .accessibilityIdentifier("home-countdown")
+                .frame(maxWidth: .infinity)
+                HomeFrameworks(tall: true).frame(maxWidth: .infinity)
             }
-            HomeFrameworks(tall: wide, compact: !wide && !typeSize.isAccessibilitySize)
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            VStack(spacing: 12) {
+                countdown
+                HomeFrameworks(compact: !typeSize.isAccessibilitySize)
+                doors(lines: false)
+            }
         }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// My Path and the field guide, in the hub's order (Ken's ruling): stacked on a phone, side by side on the iPad.
-    /// Each is a secondary card: its glyph, its name, and its live status as the subtitle.
-    @ViewBuilder private var doors: some View {
+    @ViewBuilder private var countdown: some View {
+        let L = model.frameworks
+        let today = Date()
+        if let d = model.homeCountdown(today: today), let days = d.days(from: today), let f = L.byId[d.frameworkId] {
+            Button { model.show(.framework(f.id)) } label: {
+                CountdownCard(deadline: d, days: days, chevron: true, compact: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(L.label("countdownHint"))
+            .accessibilityIdentifier("home-countdown")
+        }
+    }
+
+    /// My Path and the field guide, in the hub's order (Ken's ruling), one under the other. Each is a secondary card:
+    /// its glyph, its name, where there is room one line on what it is for, and its live status as the subtitle.
+    @ViewBuilder private func doors(lines: Bool) -> some View {
         let site = model.library.site
-        let wide = sizeClass == .regular && !typeSize.isAccessibilitySize
-        let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
-        layout {
-            // the door, the trailhead question and the tab are one thing with one name, My Path (Lensatic 2.0, Round 4).
-            // With a trailhead picked the card is titled by it, as the field guide's is by its route, and My Path
-            // leads the status line, so the status stays on one line beside the trailhead's long name (Round 7)
-            let path = model.pathStatus
-            HomeDoor(symbol: RowIcon.maps, title: path?.first ?? AppTab.path.title, line: model.store.label("homeMapsTitle"),
-                     status: path.map { [AppTab.path.title] + $0.dropFirst() } ?? [model.store.label("homePickTrailhead")],
-                     tall: wide, identifier: "home-door-maps") {
-                model.openMaps()
-            }
-            HomeDoor(symbol: RowIcon.guide, title: site.guideTitle, line: site.section("guides")?.line,
-                     status: [model.store.label("homeFieldGuide"), model.guideStatus.line], tall: wide, identifier: "home-door-guide") {
-                model.push(.guide)
-            }
-            // the plays' door is the lead story above; without a story in the content it stands here, as in build 6
-            if model.frameworks.playLinks?.story == nil {
-                HomeDoor(symbol: RowIcon.playbook, title: site.playsTitle, line: model.store.label("homePlaysLine"),
-                         status: [site.playsName, model.playsStatus.line], tall: wide, identifier: "home-door-playbook") {
-                    model.push(.plays)
-                }
+        // the door, the trailhead question and the tab are one thing with one name, My Path (Lensatic 2.0, Round 4).
+        // With a trailhead picked the card is titled by it, as the field guide's is by its route, and My Path
+        // leads the status line, so the status stays on one line beside the trailhead's long name (Round 7)
+        let path = model.pathStatus
+        HomeDoor(symbol: RowIcon.maps, title: path?.first ?? AppTab.path.title, line: lines ? model.store.label("homeMapsTitle") : nil,
+                 status: path.map { [AppTab.path.title] + $0.dropFirst() } ?? [model.store.label("homePickTrailhead")],
+                 identifier: "home-door-maps") {
+            model.openMaps()
+        }
+        HomeDoor(symbol: RowIcon.guide, title: site.guideTitle, line: lines ? site.section("guides")?.line : nil,
+                 status: [model.store.label("homeFieldGuide"), model.guideStatus.line], identifier: "home-door-guide") {
+            model.push(.guide)
+        }
+        // the plays' door is the lead story above; without a story in the content it stands here, as in build 6
+        if model.frameworks.playLinks?.story == nil {
+            HomeDoor(symbol: RowIcon.playbook, title: site.playsTitle, line: lines ? model.store.label("homePlaysLine") : nil,
+                     status: [site.playsName, model.playsStatus.line], identifier: "home-door-playbook") {
+                model.push(.plays)
             }
         }
-        // side by side, the doors share one height
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Saved items grouped by type, in the order frameworks, steps, plays, each group keeping its newest-first order.
@@ -241,50 +255,40 @@ struct HomeView: View {
 }
 
 /// One of Home's doors (Round 7: a secondary card in the one anatomy): a glyph tile, the door's name as the title, its
-/// live status as the subtitle, and a chevron. The whole card opens the section. Side by side on the iPad the tile sits
-/// above the words with one line on what the section is for, and every door is the height of the tallest; at the
-/// accessibility sizes the tile sits above the words too, which keep the card's width.
+/// live status as the subtitle, and a chevron. The whole card opens the section. Where there is room (the iPad) one
+/// line on what the section is for sits between the two. At the accessibility sizes the tile sits above the words,
+/// which keep the card's width.
 struct HomeDoor: View {
     let symbol: String
     let title: String
     /// What the section is for, shown where there is room for it (the iPad).
     var line: String?
-    /// The status line's parts: on one line with the content's dot between them where they fit, else broken between parts.
+    /// The status line's parts: on one line with a dot between them where they fit, else broken between parts.
     let status: [String]
-    var tall = false
     let identifier: String
     let open: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let stacked = tall || typeSize.isAccessibilitySize
+        let stacked = typeSize.isAccessibilitySize
         Button(action: open) {
-            (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
-                if stacked {
-                    HStack(alignment: .top) {
-                        IconTile(symbol: symbol)
-                        Spacer()
-                        Chevron()
-                    }
-                } else {
-                    IconTile(symbol: symbol)
-                }
+            (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: line == nil ? .center : .top, spacing: 12))) {
+                IconTile(symbol: symbol)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
-                    if tall, let line {
+                    if let line {
                         Text(line).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
-                            .padding(.bottom, 4)
                     }
-                    MetaLine(parts: status, separator: model.store.label("metaSeparator"))
+                    MetaLine(parts: status, separator: model.store.label("metaSeparator"), font: line == nil ? DS.style(.subheadline) : DS.style(.footnote))
+                        .padding(.top, line == nil ? 0 : 2)
                         .accessibilityIdentifier("\(identifier)-status")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
-                if !stacked { Chevron() }
+                if !stacked { Chevron().padding(.top, line == nil ? 0 : 4) }
             }
-            .frame(maxHeight: tall ? .infinity : nil, alignment: .topLeading)
-            .lxCard(vertical: tall || typeSize.isAccessibilitySize ? 16 : 12)
+            .lxCard(vertical: stacked || line != nil ? 16 : 12)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -327,7 +331,9 @@ struct HomeFrameworks: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("home-frameworks")
-            featured
+            // every featured framework in view where the card has the room (the iPad), a row that scrolls on a phone
+            if tall { FlowLayout(spacing: 8) { chips } } else { ChipRow { chips }.accessibilityIdentifier("home-featured") }
+            if tall { Spacer(minLength: 0) }
             if !compact {
                 (big ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
                     action(L.label("browse"), "home-frameworks-browse") { model.showFrameworks(.browse) }
@@ -337,51 +343,47 @@ struct HomeFrameworks: View {
                     }
                 }
             }
-            if tall { Spacer(minLength: 0) }
         }
         .frame(maxHeight: tall ? .infinity : nil, alignment: .topLeading)
         .lxCard(vertical: compact ? 12 : 16)
     }
 
-    /// The featured frameworks as chips. The row runs past the card's own inset to its edges, and its last 28 points
-    /// fade out: a chip the edge cuts is plainly one of more, and the row scrolls to it.
-    private var featured: some View {
+    /// The featured frameworks as chips, each one tap from Home.
+    @ViewBuilder private var chips: some View {
         let L = model.frameworks
-        return ChipRow {
-            ForEach(L.catalog.featured.compactMap { L.byId[$0] }) { f in
-                Button { model.show(.framework(f.id)) } label: {
-                    // Round 4: a chip may carry one short line from the content (FedRAMP rebuilt in 2026, how
-                    // ISO/IEC 27001 meets CSF 2.0), for the readers who came for that framework
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(keepDesignations(f.shortName)).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.fg)
-                        if let line = L.catalog.labels["featuredLine.\(f.id)"] {
-                            Text(keepDesignations(line)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
-                                .accessibilityIdentifier("home-framework-line-\(f.id)")
-                        }
+        ForEach(L.catalog.featured.compactMap { L.byId[$0] }) { f in
+            Button { model.show(.framework(f.id)) } label: {
+                // Round 4: a chip may carry one short line from the content (FedRAMP rebuilt in 2026, how
+                // ISO/IEC 27001 meets CSF 2.0), for the readers who came for that framework
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(keepDesignations(f.shortName)).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.fg)
+                    if let line = L.catalog.labels["featuredLine.\(f.id)"] {
+                        Text(keepDesignations(line)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                            .accessibilityIdentifier("home-framework-line-\(f.id)")
                     }
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(Palette.bg3, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
-                    .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(f.kind)
-                .accessibilityIdentifier("home-framework-\(f.id)")
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Palette.bg3, in: Capsule())
+                .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+                .contentShape(Capsule())
             }
+            .buttonStyle(.plain)
+            .accessibilityHint(f.kind)
+            .accessibilityIdentifier("home-framework-\(f.id)")
         }
-        .accessibilityIdentifier("home-featured")
     }
 
-    /// A quiet button: the accent's words on the inset surface.
+    /// A quiet button: the text colour on the inset surface under a control's edge, so it reads as a button and never
+    /// competes with the hero (the fresh-eyes review).
     private func action(_ title: String, _ id: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Text(title).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.accent)
+            Text(title).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.fg)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(Palette.lineStrong, lineWidth: 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

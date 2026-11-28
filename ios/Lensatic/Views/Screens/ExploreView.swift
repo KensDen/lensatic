@@ -44,6 +44,8 @@ struct ExploreView: View {
         }
         .listStyle(.insetGrouped)
         .lxListSurface()
+        // the title starts where every tab's does, close under the status bar (Round 7)
+        .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)
         .hardTopEdge()
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -170,57 +172,20 @@ struct ModePicker<Value: Hashable>: View {
 
 struct StackView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let screen = model.screen("stack") { StackScreen(store: model.store) }
         let onPath = model.pathLayer
         SwiftUI.Section {
-            if sizeClass == .regular, let column = screen.column {
-                // the iPad: the layers beside the AI column, the one hero container this screen keeps
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(spacing: 0) {
-                        ForEach(screen.layers, id: \.id) { layer in
-                            padRow(layer.id) { layerRow(layer, onPath: onPath) }
-                            if layer.id != screen.layers.last?.id { Divider().overlay(Palette.line).padding(.leading, 44) }
-                        }
-                    }
-                    .lxCard()
-                    // the AI column's side tile (build 6): the question runs under the title at the tile's full width, where
-                    // beside the icon it wrapped into a narrow column
-                    Button { model.push(.layer(column.id)) } label: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 12) {
-                                IconTile(symbol: RowIcon.aiColumn)
-                                Text(TitleCase.apply(column.name)).font(DS.style(.body)).foregroundStyle(Palette.fg)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                Chevron()
-                            }
-                            Text(column.shortQuestion).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(columnCount(column)).font(DS.style(.body)).foregroundStyle(Palette.fg2)
-                        }
-                        .multilineTextAlignment(.leading)
-                        .padding(.vertical, 8)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityHint(column.question)
-                    .accessibilityIdentifier("layer-\(column.id)")
-                    .lxCard().frame(maxWidth: 300)
-                }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            } else {
-                ForEach(screen.layers, id: \.id) { layer in layerLink(layer, onPath: onPath) }
-            }
+            // Round 7: one layout on every width. The iPad drew the layers beside a short AI column tile, which left a
+            // hole under the tile (the fresh-eyes review); the column is the row under the layers, as on a phone
+            ForEach(screen.layers, id: \.id) { layer in layerLink(layer, onPath: onPath) }
         } footer: {
             ListNote(intro(screen)).font(DS.style(.footnote))
         }
         // the AI column, a sixth row under the layers, tinted as the column and labelled from its content; a section of
         // its own, so its tint never reads as a row left selected
-        if sizeClass != .regular, let column = screen.column {
+        if let column = screen.column {
             SwiftUI.Section { columnLink(column) }
         }
         // the adversary column (Round 2): the knowledge bases the Frameworks tab places beside the stack, reached from
@@ -276,24 +241,6 @@ struct StackView: View {
             .accessibilityLabel("\(column.name), \(count) entries")
             .accessibilityHint(column.question)
             .accessibilityIdentifier("layer-\(column.id)")
-    }
-
-    /// The iPad's side-by-side stack: one plain button per row, at least 44 points tall, with the list's chevron, so each
-    /// row is its own target inside the one list row that holds the container.
-    private func padRow(_ id: String, @ViewBuilder _ content: () -> TileRow) -> some View {
-        let layer = model.store.layers[id]
-        return Button { model.push(.layer(id)) } label: {
-            HStack(spacing: 8) {
-                content()
-                Chevron()
-            }
-            .padding(.vertical, 8)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(layer?.question ?? "")
-        .accessibilityIdentifier("layer-\(id)")
     }
 }
 
@@ -597,24 +544,31 @@ struct CellView: View {
         }) {
             DetailScreen(eyebrow: "\(screen.function.id.rawValue)\(model.store.label("metaSeparator"))\(screen.function.name)",
                          title: screen.title, identifier: "cell-screen") {
-                ProseText(run: screen.prose[screen.text], font: DS.summary)
-                VStack(alignment: .leading, spacing: 6) {
-                    SectionLabel(text: model.store.label("categories"), tracked: false)
-                    FlowLayout(spacing: 6) {
+                // Round 7: on the card system, as every other screen (the fresh-eyes review found it bare text on the page)
+                ProseText(run: screen.prose[screen.text], font: DS.summary).lxCard()
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionLabel(text: model.store.label("categories")).padding(.leading, 16)
+                    VStack(alignment: .leading, spacing: 8) {
                         ForEach(screen.categories, id: \.self) { code in
                             let name = screen.function.categories.first { $0.code == code }?.name
-                            Text(name.map { "\(code) \($0)" } ?? code).font(DS.step).foregroundStyle(Palette.fg)
-                                .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(Palette.bg3, in: Capsule())
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                NodeBadge(id: code)
+                                if let name { Text(name).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true) }
+                            }
+                            .accessibilityElement(children: .combine)
                         }
                     }
+                    .lxCard()
                 }
                 if !screen.capabilities.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        SectionLabel(text: model.store.label(view == .dow ? "capabilities" : "capabilitiesDow"), tracked: false)
-                        ForEach(screen.capabilities, id: \.self) { c in
-                            Text(c).font(DS.step).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionLabel(text: model.store.label(view == .dow ? "capabilities" : "capabilitiesDow")).padding(.leading, 16)
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(screen.capabilities, id: \.self) { c in
+                                Text(c).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                            }
                         }
+                        .lxCard()
                     }
                 }
             }

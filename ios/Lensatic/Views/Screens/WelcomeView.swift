@@ -44,7 +44,7 @@ struct WelcomeView: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        Eyebrow(text: AppTab.path.title, color: Palette.accent)  // one name with Home's door and the tab (Round 4)
+                        Eyebrow(text: AppTab.path.title)  // one name with Home's door and the tab (Round 4)
                         Text(model.store.label("homeMapsTitle"))
                             .font(DS.welcomeTitle).foregroundStyle(Palette.fg)
                             .accessibilityAddTraits(.isHeader)
@@ -67,7 +67,8 @@ struct WelcomeView: View {
                         }
                     }
                     // directly under the five cards (build 6), where the eye is after reading them, not at the foot of the screen
-                    Text("No account. Nothing leaves your phone.\nSwitch paths anytime from My Path.")
+                    // the device by its name (Round 7: an iPad said "your phone")
+                    Text("No account. Nothing leaves your \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "phone").\nSwitch paths anytime from My Path.")
                         .font(DS.caption).foregroundStyle(Palette.fg2).lineSpacing(3)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
@@ -77,7 +78,9 @@ struct WelcomeView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, isChange ? 8 : 10)
                 .padding(.bottom, 10)
-                .frame(minHeight: geo.size.height, alignment: .top)
+                // the reading column, centred on the iPad (Round 7)
+                .frame(maxWidth: LxListSurface.column, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .top)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
