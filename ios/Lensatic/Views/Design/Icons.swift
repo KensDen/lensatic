@@ -78,9 +78,9 @@ struct DoneMark: View {
     var body: some View {
         let side = size * min(scale, 2)
         ZStack {
-            Circle().fill(Palette.secMaps).frame(width: side * 22 / 24, height: side * 22 / 24)
+            Circle().fill(Palette.accent).frame(width: side * 22 / 24, height: side * 22 / 24)
             IconShape(paths: IconName.check.paths)
-                .stroke(Palette.onSecMaps, style: StrokeStyle(lineWidth: 2.2 * side / 24, lineCap: .round, lineJoin: .round))
+                .stroke(Palette.onAccent, style: StrokeStyle(lineWidth: 2.2 * side / 24, lineCap: .round, lineJoin: .round))
         }
         .frame(width: side, height: side)
         .accessibilityHidden(true)

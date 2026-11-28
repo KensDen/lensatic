@@ -4,7 +4,6 @@ import SwiftUI
 /// eyebrow over the title, then the content, on the ground colour, scrolling. The system bar steps aside, as on the card.
 struct DetailScreen<Trailing: View, Content: View>: View {
     var eyebrow: String?
-    var eyebrowColor: Color = Palette.secMaps
     let title: String
     var identifier: String
     @ViewBuilder var trailing: Trailing
@@ -24,7 +23,7 @@ struct DetailScreen<Trailing: View, Content: View>: View {
                     trailing
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    if let eyebrow { Eyebrow(text: eyebrow, color: eyebrowColor, small: true) }
+                    if let eyebrow { Eyebrow(text: eyebrow, color: Palette.accent, small: true) }
                     Text(keepWhole(title)).font(DS.cardTitle).foregroundStyle(Palette.fg)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -62,7 +61,6 @@ struct DetailScreen<Trailing: View, Content: View>: View {
 /// app's own surfaces (lxListSurface).
 struct ListScreen<Body: View>: View {
     var eyebrow: String?
-    var eyebrowColor: Color = Palette.secMaps
     let title: String
     var identifier: String
     /// What the bookmark beside the way back saves (Lensatic 2.0, Round 2: a framework's screen); none on most screens.
@@ -91,15 +89,15 @@ struct ListScreen<Body: View>: View {
                             }
                         }
                         VStack(alignment: .leading, spacing: 4) {
-                            // the section's place in the system's own type (section 7.4: the mono eyebrow is for hero cards)
-                            if let eyebrow { Text(eyebrow).font(DS.style(.subheadline).weight(.semibold)).foregroundStyle(eyebrowColor) }
-                            Text(keepWhole(title)).font(DS.style(.title2)).foregroundStyle(.primary)
+                            // Round 7: one screen header, here and on DetailScreen: the mono eyebrow in the accent over the title
+                            if let eyebrow { Eyebrow(text: eyebrow, color: Palette.accent, small: true) }
+                            Text(keepWhole(title)).font(DS.cardTitle).foregroundStyle(Palette.fg)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityAddTraits(.isHeader)
                                 .accessibilityIdentifier("screen-title")
                         }
                     }
-                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 4, trailing: 20))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 4, trailing: 0))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                 }
@@ -137,8 +135,8 @@ extension View {
 }
 
 extension DetailScreen where Trailing == EmptyView {
-    init(eyebrow: String? = nil, eyebrowColor: Color = Palette.secMaps, title: String, identifier: String, @ViewBuilder content: () -> Content) {
-        self.init(eyebrow: eyebrow, eyebrowColor: eyebrowColor, title: title, identifier: identifier, trailing: { EmptyView() }, content: content)
+    init(eyebrow: String? = nil, title: String, identifier: String, @ViewBuilder content: () -> Content) {
+        self.init(eyebrow: eyebrow, title: title, identifier: identifier, trailing: { EmptyView() }, content: content)
     }
 }
 
@@ -156,7 +154,7 @@ struct BookmarkButton: View {
         Button { model.progress.toggleSaved(item) } label: {
             ZStack {
                 if saved {
-                    IconShape(paths: IconName.bookmark.paths).fill(Palette.secMaps).frame(width: glyph, height: glyph)
+                    IconShape(paths: IconName.bookmark.paths).fill(Palette.accent).frame(width: glyph, height: glyph)
                 } else {
                     IconShape(paths: IconName.bookmark.paths)
                         .stroke(Palette.fg, style: StrokeStyle(lineWidth: 2 * glyph / 24, lineCap: .round, lineJoin: .round))
@@ -210,29 +208,19 @@ struct ResultRow: View {
                 RoundedRectangle(cornerRadius: 3).fill(bar).frame(width: 6, height: 28).accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(noOrphan(keepWhole(title))).font(DS.layerTitle).foregroundStyle(Palette.fg)
-                if let line, !line.isEmpty { Text(noOrphan(keepWhole(line))).font(DS.caption).foregroundStyle(Palette.fg2) }
+                Text(noOrphan(keepWhole(title))).font(DS.style(.body)).foregroundStyle(Palette.fg)
+                if let line, !line.isEmpty { Text(noOrphan(keepWhole(line))).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-            if trailing { Icon(.chevronRight, size: 16, color: Palette.fg2) }
+            if trailing { Chevron() }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(minHeight: 44)
-        .card(radius: 12)
-        .contentShape(RoundedRectangle(cornerRadius: 12))
-    }
-}
-
-/// The colour of a section: the map's teal, the guides' green, the plays' purple.
-func sectionColor(_ key: String) -> Color {
-    switch key {
-    case "guides": return Palette.secGuides
-    case "playbook": return Palette.secPurple
-    case "path": return Palette.accent
-    default: return Palette.secMaps
+        .card()
+        .contentShape(RoundedRectangle(cornerRadius: Radius.card))
     }
 }
 
@@ -242,7 +230,8 @@ func sectionColor(_ key: String) -> Color {
 /// in light and dark. The rows take the card fill and the separators the palette's line through lxRows.
 extension View {
     func lxListSurface() -> some View {
-        scrollContentBackground(.hidden).background(Palette.bg)
+        // Round 7: the page margin is 20 points on every screen, a system list's as a plain page's
+        scrollContentBackground(.hidden).background(Palette.bg).contentMargins(.horizontal, 20, for: .scrollContent)
     }
 
     /// Every row inside: the card fill (Palette.bg2, the fill of .card()) and the palette's hairline for the separators.

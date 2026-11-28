@@ -88,12 +88,13 @@ struct PathWidgetView: View {
     let entry: PathEntry
 
     private static func font(_ face: String, _ size: CGFloat, _ style: Font.TextStyle) -> Font { Typo.font(face, size, style) }
-    private let brand = font(Typo.sans, 11, .caption)
-    private let big = font(Typo.sansBold, 36, .largeTitle)
+    // the app's scale (Round 7), at the sizes a widget has room for: Display, Subtitle, the footnote sizes and the mono label
+    private let brand = font(Typo.monoMedium, 11, .caption)
+    private let big = font(Typo.sansBold, 34, .largeTitle)
     private let small = font(Typo.sans, 12, .caption)
-    private let next = font(Typo.sans, 11, .caption)
+    private let next = font(Typo.sans, 12, .caption)
     private let title = font(Typo.sansSemi, 15, .subheadline)
-    private let eyebrow = font(Typo.monoMedium, 10, .caption2)
+    private let eyebrow = font(Typo.monoMedium, 11, .caption)
 
     var body: some View {
         let g = entry.glance
@@ -112,8 +113,9 @@ struct PathWidgetView: View {
     @ViewBuilder private func lead(_ g: Glance) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Icon(.compass, size: 16, color: Palette.secGuides, lineWidth: 2.2)
-                Text("Lensatic").font(brand).foregroundStyle(Palette.fg2)
+                Icon(.compass, size: 16, color: Palette.accent, lineWidth: 2.2)
+                // the masthead's label, as on Home: the name in mono caps
+                Text("LENSATIC").font(brand).kerning(1.2).foregroundStyle(Palette.fg2)
             }
             Spacer(minLength: 4)
             if let c = g.countdown {
@@ -126,7 +128,7 @@ struct PathWidgetView: View {
             } else if g.door == nil {
                 Text("Pick a trailhead").font(title).foregroundStyle(Palette.fg).lineLimit(3)
             } else if let n = g.next {
-                Text("NEXT · STEP \(n.order) OF \(g.total)").font(eyebrow).foregroundStyle(Palette.secMaps).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
+                Text("NEXT · STEP \(n.order) OF \(g.total)").font(eyebrow).foregroundStyle(Palette.accent).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
                 Text(n.title).font(title).foregroundStyle(Palette.fg).lineLimit(3).minimumScaleFactor(0.85)
             } else if g.isComplete {
                 Text("\(g.done)/\(g.total)").font(big).foregroundStyle(Palette.fg).minimumScaleFactor(0.6).lineLimit(1)
@@ -136,12 +138,12 @@ struct PathWidgetView: View {
             }
             Spacer(minLength: 4)
             if g.countdown != nil, let n = g.next, family == .systemSmall {
-                Text("Next: \(n.short)").font(next).foregroundStyle(Palette.secMaps).lineLimit(2)
+                Text("Next: \(n.short)").font(next).foregroundStyle(Palette.accent).lineLimit(2)
             } else if let door = g.door, family == .systemSmall {
                 Text(door).font(next).foregroundStyle(Palette.fg2).lineLimit(2)
             } else if g.door == nil, g.countdown != nil, family == .systemSmall {
                 // Lensatic 2.0: the countdown shows before a trailhead is picked, with what to do first under it
-                Text("Pick a trailhead").font(next).foregroundStyle(Palette.secMaps).lineLimit(2)
+                Text("Pick a trailhead").font(next).foregroundStyle(Palette.accent).lineLimit(2)
             }
         }
     }
@@ -150,18 +152,18 @@ struct PathWidgetView: View {
     @ViewBuilder private func trail(_ g: Glance) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if let n = g.next {
-                Text("NEXT · STEP \(n.order) OF \(g.total)").font(eyebrow).foregroundStyle(Palette.secMaps).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
+                Text("NEXT · STEP \(n.order) OF \(g.total)").font(eyebrow).foregroundStyle(Palette.accent).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
                 Text(n.title).font(title).foregroundStyle(Palette.fg).lineLimit(3)
             } else if g.isComplete {
-                Text("ALL STEPS DONE").font(eyebrow).foregroundStyle(Palette.secMaps)
+                Text("ALL STEPS DONE").font(eyebrow).foregroundStyle(Palette.accent)
             } else if g.door == nil {
-                Text("START HERE").font(eyebrow).foregroundStyle(Palette.secMaps).widgetAccentable()
+                Text("START HERE").font(eyebrow).foregroundStyle(Palette.accent).widgetAccentable()
                 Text("Pick a trailhead to get your steps").font(title).foregroundStyle(Palette.fg).lineLimit(3)
             }
             Spacer(minLength: 4)
             // the bar, unless the left half already counts the steps (no deadline ahead)
             if g.total > 0, g.countdown != nil || g.next == nil {
-                ProgressView(value: Double(g.done), total: Double(g.total)).tint(Palette.secMaps)
+                ProgressView(value: Double(g.done), total: Double(g.total)).tint(Palette.accent)
                     .accessibilityLabel("\(g.done) of \(g.total) steps done")
             }
             if let door = g.door { Text(door).font(next).foregroundStyle(Palette.fg2).lineLimit(1).minimumScaleFactor(0.8) }

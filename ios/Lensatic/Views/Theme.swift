@@ -1,34 +1,38 @@
 import SwiftUI
 import UIKit
 
-/// The web's colour tokens, one colour set each (tools/gen_ios_colors.py): paper in light mode, dial in dark mode,
-/// following the system appearance. The same foreground and background pairs as the page, so the same contrast.
+/// The app's colours (Round 7, the design pass: one accent and neutrals), each a colour set generated from the web's
+/// theme tokens (tools/gen_ios_colors.py): paper in light mode, dial in dark mode, following the system appearance.
+/// The accent is the compass green of the icon (the web's --sec-guides); every other colour is a neutral, and red
+/// means one thing, a conflict between sources. The section colours (teal, purple), the cyan link, the blue accent
+/// and the system tints on icon tiles are no longer read by any view.
 enum Palette {
+    /// The page.
     static let bg = Color("bg")
+    /// Every card and list row.
     static let bg2 = Color("bg-2")
+    /// The inset surface: glyph tiles, chips, quiet buttons, a callout inside a card.
+    static let bg3 = Color("bg-3")
     static let fg = Color("fg")
+    /// Subtitles, labels and meta lines.
     static let fg2 = Color("fg-2")
     static let line = Color("line")
     static let lineStrong = Color("line-strong")
-    static let accent = Color("accent")
-    static let accentFg = Color("accent-fg")
-    static let link = Color("link")
-    static let focus = Color("focus")
-    static let seam = Color("seam")
+    /// The one accent: the selected tab, the primary button, links and tappable words, progress, the hero's label,
+    /// the Next and New marks, Verified.
+    static let accent = Color("sec-guides")
+    /// The label on the accent (a primary button, a numbered mark).
+    static let onAccent = Color("on-sec-guides")
+    /// A conflict between sources, and nothing else.
     static let bad = Color("bad")
-    static let chipBg = Color("chip-bg")
-    // the redesign (R1): the field system's second surface, the mark tile and the section accents (hub/DESIGN.md)
-    static let bg3 = Color("bg-3")
+    /// The compass tile (the mark on its own dark ground, in both appearances).
     static let tileBg = Color("tile-bg")
     static let tileFg = Color("tile-fg")
-    static let secMaps = Color("sec-maps")
-    static let secGuides = Color("sec-guides")
-    static let secPurple = Color("sec-playbook")
-    static let onSecMaps = Color("on-sec-maps")
 
-    /// Every colour set the views read, for the test that each one resolves.
-    static let names = ["bg", "bg-2", "fg", "fg-2", "line", "line-strong", "accent", "accent-fg", "link", "focus", "seam", "bad", "chip-bg",
-                        "bg-3", "tile-bg", "tile-fg", "sec-maps", "sec-guides", "sec-playbook", "on-sec-maps"]
+    /// Every colour set the views read, for the test that each one resolves (the playbook's diagrams keep their own
+    /// inks, FigureInk).
+    static let names = ["bg", "bg-2", "bg-3", "fg", "fg-2", "line", "line-strong", "sec-guides", "on-sec-guides", "bad", "tile-bg", "tile-fg"]
+        + ["accent", "link", "sec-playbook"]
 }
 
 /// IBM Plex Sans for text and IBM Plex Mono for the label roles the web gives it. Every face is scaled with Dynamic
@@ -65,6 +69,11 @@ enum Appearance {
         bar.compactAppearance = nav
         bar.scrollEdgeAppearance = nav
         bar.compactScrollEdgeAppearance = nav
+        // the system's segmented control (Explore, Frameworks) in the app's face too (Round 7), scaled by UIKit's metrics
+        let segment = UISegmentedControl.appearance()
+        let label: [NSAttributedString.Key: Any] = [.font: Typo.uiFont(Typo.sansSemi, 13, .footnote), .foregroundColor: fg]
+        segment.setTitleTextAttributes(label, for: .normal)
+        segment.setTitleTextAttributes(label, for: .selected)
     }
 }
 
@@ -100,5 +109,7 @@ extension Color {
 }
 
 extension Framework {
+    /// The framework's own colour from the content. Round 7: the app's chrome no longer reads it (identity is the
+    /// framework's symbol and name); the website's frameworks page still does, and the battery still holds it to 4.5:1.
     var tone: Color { Color(light: color.light, dark: color.dark) }
 }

@@ -13,15 +13,15 @@ struct ReadinessView: View {
         if let check = L.check(id), let f = L.byId[check.frameworkId], let graph = L.graphs[check.frameworkId] {
             let given = model.progress.answers(check.id)
             let result = check.result(given)
-            ListScreen(eyebrow: L.label("selfCheck"), eyebrowColor: f.tone, title: check.title, identifier: "check-screen") {
+            ListScreen(eyebrow: L.label("selfCheck"), title: check.title, identifier: "check-screen") {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(check.line).font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-                        Label {
+                        Text(check.line).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Image(systemName: "lock.iphone").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2).accessibilityHidden(true)
                             Text(check.honest).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: "lock.iphone").foregroundStyle(f.tone).accessibilityHidden(true)
                         }
+                        .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("check-honest")
                     }
                     .padding(.vertical, 4)
@@ -29,9 +29,9 @@ struct ReadinessView: View {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(L.label("answered").replacingOccurrences(of: "{n}", with: "\(result.answered)").replacingOccurrences(of: "{m}", with: "\(result.total)"))
-                            .font(DS.style(.headline)).foregroundStyle(.primary)
+                            .font(DS.style(.headline)).foregroundStyle(Palette.fg)
                             .accessibilityIdentifier("check-answered")
-                        ProgressView(value: Double(result.answered), total: Double(max(result.total, 1))).tint(f.tone).accessibilityHidden(true)
+                        ProgressView(value: Double(result.answered), total: Double(max(result.total, 1))).tint(Palette.accent).accessibilityHidden(true)
                         (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 14))) {
                             ForEach(check.answers) { a in
                                 Text("\(result.counts[a.id] ?? 0) \(a.label)").font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
@@ -45,7 +45,7 @@ struct ReadinessView: View {
                     Text(L.label("nextAtEnd")).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
                         .fixedSize(horizontal: false, vertical: true)
                 } header: {
-                    ListNote(L.label("whereYouStand"))
+                    ListHeader(L.label("whereYouStand"))
                 } footer: {
                     ListNote(L.label("checkNotAssessment"))
                 }
@@ -56,22 +56,22 @@ struct ReadinessView: View {
                             ReadinessItemRow(check: check, item: item, framework: f, picked: given[item.id], named: group.node == nil)
                         }
                     } header: {
-                        ListNote(group.node.map(graph.name) ?? L.label("questions"))
+                        ListHeader(group.node.map(graph.name) ?? L.label("questions"))
                     }
                 }
                 if result.answered > 0 {
                     SwiftUI.Section {
                         if result.next.isEmpty, result.isComplete {
-                            Text(L.label("checkAllInPlace")).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                            Text(L.label("checkAllInPlace")).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("check-all-in-place")
                         } else {
                             ForEach(Array(result.next.enumerated()), id: \.element.id) { i, item in
                                 NavigationLink(value: Nav.node(f.id, item.nodeId)) {
                                     HStack(alignment: .top, spacing: 10) {
-                                        Text("\(i + 1)").font(DS.style(.headline)).foregroundStyle(f.tone).frame(minWidth: 18, alignment: .leading)
+                                        Text("\(i + 1)").font(DS.style(.headline)).foregroundStyle(Palette.fg2).frame(minWidth: 18, alignment: .leading)
                                         VStack(alignment: .leading, spacing: 3) {
-                                            Text(item.next).font(DS.style(.body)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-                                            if graph.node(item.nodeId).map(graph.identified) ?? true { NodeBadge(id: item.nodeId, tone: f.tone) }
+                                            Text(item.next).font(DS.style(.body)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                                            if graph.node(item.nodeId).map(graph.identified) ?? true { NodeBadge(id: item.nodeId) }
                                         }
                                     }
                                     .padding(.vertical, 2)
@@ -84,7 +84,7 @@ struct ReadinessView: View {
                             }
                         }
                     } header: {
-                        ListNote(L.label("doNext"))
+                        ListHeader(L.label("doNext"))
                     }
                 }
                 if result.answered > 0 {
@@ -141,24 +141,24 @@ struct ReadinessItemRow: View {
         VStack(alignment: .leading, spacing: 8) {
             // VoiceOver hears the element's name, not its code: the identifier is for the eye
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if node.map({ graph?.identified($0) ?? true }) ?? true { NodeBadge(id: item.nodeId, tone: framework.tone) }
-                if named, let title = node?.title { Text(title).font(DS.style(.footnote).weight(.semibold)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true) }
+                if node.map({ graph?.identified($0) ?? true }) ?? true { NodeBadge(id: item.nodeId) }
+                if named, let title = node?.title { Text(title).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true) }
             }
             .accessibilityHidden(true)
-            Text(item.question).font(DS.style(.body)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            Text(item.question).font(DS.style(.body)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel("\(name): \(item.question)")
                 .accessibilityIdentifier("check-question-\(item.id)")
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
                 ForEach(check.answers) { a in
                     let on = picked == a.id
                     Button { model.progress.answer(check.id, item.id, a.id) } label: {
-                        Text(a.label).font(DS.style(.subheadline).weight(.semibold))
-                            .foregroundStyle(on ? Palette.bg2 : Color.primary)
+                        Text(a.label).font(DS.style(.subheadline, .semibold))
+                            .foregroundStyle(on ? Palette.onAccent : Palette.fg)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 8)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(on ? framework.tone : Palette.bg3, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(on ? framework.tone : Palette.line, lineWidth: 1))
+                            .background(on ? Palette.accent : Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(on ? Palette.accent : Palette.line, lineWidth: 1))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

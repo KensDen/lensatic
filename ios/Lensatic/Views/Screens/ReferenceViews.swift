@@ -18,7 +18,7 @@ struct GlossaryView: View {
             SwiftUI.Section {
                 ForEach(screen.items, id: \.slug) { item in GlossaryItemView(item: item, prose: screen.prose) }
             } header: {
-                ListNote("\(screen.items.count) terms")
+                ListHeader("\(screen.items.count) terms")
             }
         }
     }
@@ -33,15 +33,15 @@ struct GlossarySheetView: View {
         let screen = model.screen("glossary-\(slug)") { GlossaryScreen(store: model.store, only: slug) }
         BottomSheet {
             HStack {
-                Text(model.store.navTitle(.glossary)).font(DS.style(.title3)).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
+                Text(model.store.navTitle(.glossary)).font(DS.style(.title3)).foregroundStyle(Palette.fg).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { model.glossaryEntry = nil } label: {
-                    Text("Done").font(DS.style(.body)).foregroundStyle(Palette.link).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    Text("Done").font(DS.style(.body)).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("glossary-done")
             }
-            ForEach(screen.items, id: \.slug) { item in GlossaryItemView(item: item, prose: screen.prose).lxCard(radius: 12) }
+            ForEach(screen.items, id: \.slug) { item in GlossaryItemView(item: item, prose: screen.prose).lxCard() }
         }
     }
 }
@@ -100,11 +100,11 @@ struct SourcesListView: View {
                     ForEach(g.entries, id: \.entity.id) { e, cite in
                         NavigationLink(value: Nav.entity(e.id)) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(keepWhole(e.displayName)).font(DS.style(.body)).foregroundStyle(.primary)
+                                Text(keepWhole(e.displayName)).font(DS.style(.body)).foregroundStyle(Palette.fg)
                                     .fixedSize(horizontal: false, vertical: true)
                                 ProseText(run: screen.prose[cite], font: DS.style(.footnote), mono: DS.style(.footnote), color: Palette.fg2, lineSpacing: 2)
                                 Text(status(e.verification)).font(DS.style(.footnote))
-                                    .foregroundStyle(e.verification.status == .conflict ? Palette.bad : Palette.secMaps)
+                                    .foregroundStyle(e.verification.status == .conflict ? Palette.bad : Palette.accent)
                             }
                             .multilineTextAlignment(.leading)
                             .padding(.vertical, 2)
@@ -113,7 +113,7 @@ struct SourcesListView: View {
                         .accessibilityIdentifier("ent-row-\(e.id)")
                     }
                 } header: {
-                    ListNote(g.title)
+                    ListHeader(g.title)
                 }
             }
         }
@@ -139,7 +139,7 @@ struct NameStory: View {
                 .accessibilityAddTraits(.isImage)
                 .accessibilityIdentifier("about-photo")
         }
-        ForEach(screen.story, id: \.self) { ProseText(run: screen.prose[$0], font: DS.style(.callout), mono: DS.style(.callout), color: .primary) }
+        ForEach(screen.story, id: \.self) { ProseText(run: screen.prose[$0], font: DS.style(.callout), mono: DS.style(.callout), color: Palette.fg) }
     }
 }
 
@@ -153,10 +153,10 @@ struct StorySheet: View {
         let s = model.screen("about") { AboutScreen(store: model.store) }
         BottomSheet {
             HStack(alignment: .firstTextBaseline) {
-                Text("Why \u{201C}\(s.name)\u{201D}").font(DS.style(.title3)).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
+                Text("Why \u{201C}\(s.name)\u{201D}").font(DS.style(.title3)).foregroundStyle(Palette.fg).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { dismiss() } label: {
-                    Text("Done").font(DS.style(.body)).foregroundStyle(Palette.link).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    Text("Done").font(DS.style(.body)).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("story-done")
@@ -185,12 +185,11 @@ struct AboutView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     // the locked tagline, then zero trust as the spine of the map in one sentence (content release 1.0.1, 3.2)
                     let meta = model.store.content.meta
-                    Text(keepWhole("\(meta.tagline) \(meta.ztSpine)")).font(DS.style(.body)).foregroundStyle(.primary)
+                    Text(keepWhole("\(meta.tagline) \(meta.ztSpine)")).font(DS.style(.body)).foregroundStyle(Palette.fg)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("about-tagline")
                     // each part kept whole, the release date with the word before it, and each dot with the part after it (R5)
-                    Text(dotted(s.version.components(separatedBy: sep), separator: sep)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    MetaLine(parts: s.version.components(separatedBy: sep), separator: sep, font: DS.style(.footnote))
                         .accessibilityIdentifier("about-version")
                 }
                 .padding(.vertical, 4)
@@ -200,23 +199,23 @@ struct AboutView: View {
                     .padding(.vertical, 6)
             } header: {
                 // the story's own heading (Why "Lensatic"), under the screen's title
-                ListNote(s.storyHeading).accessibilityIdentifier("about-name")
+                ListHeader(s.storyHeading).accessibilityIdentifier("about-name")
             }
             SwiftUI.Section {
-                ForEach(s.paragraphs, id: \.self) { ProseText(run: s.prose[$0], font: DS.style(.callout), mono: DS.style(.callout), color: .primary) }
+                ForEach(s.paragraphs, id: \.self) { ProseText(run: s.prose[$0], font: DS.style(.callout), mono: DS.style(.callout), color: Palette.fg) }
                 ForEach(s.small, id: \.self) { ProseText(run: s.prose[$0], font: DS.style(.subheadline), mono: DS.style(.subheadline), color: Palette.fg2) }
             }
             SwiftUI.Section {
                 ForEach(s.counts, id: \.status) { c in
                     HStack {
-                        Text(c.label).font(DS.style(.body)).foregroundStyle(.primary)
+                        Text(c.label).font(DS.style(.body)).foregroundStyle(Palette.fg)
                         Spacer()
                         Text("\(c.count)").font(DS.style(.body)).foregroundStyle(Palette.fg2)
                     }
                     .accessibilityElement(children: .combine)
                 }
             } header: {
-                ListNote(model.store.label("counts"))
+                ListHeader(model.store.label("counts"))
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("counts")
@@ -242,9 +241,9 @@ struct AboutView: View {
         let host = url.host().map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 } ?? url.absoluteString
         return Button { Reader.open(url) } label: {
             HStack(spacing: 8) {
-                Text(label).font(DS.style(.body)).foregroundStyle(Palette.link)
+                Text(label).font(DS.style(.body)).foregroundStyle(Palette.accent)
                     .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
-                Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2).accessibilityHidden(true)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())

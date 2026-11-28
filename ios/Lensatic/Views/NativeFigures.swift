@@ -1,5 +1,16 @@
 import SwiftUI
 
+/// The inks of the playbook's own diagrams (Round 7). The diagrams are content, as the drawings Figures.swift shows
+/// are: red, blue and purple teaming are told apart by those colours, so the figures keep them while the app's chrome
+/// keeps to its one accent. The values are the web's tokens, each held to 4.5:1 on every ground by PolishTests.
+enum FigureInk {
+    static let blue = Color("accent")
+    static let cyan = Color("link")
+    static let purple = Color("sec-playbook")
+    static let green = Color("sec-guides")
+    static let names = ["accent", "link", "sec-playbook", "sec-guides"]
+}
+
 /// The six small playbook diagrams the app draws itself (R4): the autonomy dial, one capability's three faces, the lethal
 /// trifecta, the purple loop, the blast radius and the patching deficit. On the website they are small inline drawings
 /// whose words shrink to a few points at a phone's width; here they are drawn in the app's type, which scales with
@@ -19,7 +30,7 @@ struct NativeFigure: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: 12)
+        .card()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(figure.alt)
         .accessibilityValue(figure.description)
@@ -33,12 +44,12 @@ struct NativeFigure: View {
     @ViewBuilder private var drawing: some View {
         switch figure.id {
         case "autonomy-spectrum": AutonomyDial(title: part(0), stops: Array(p.dropFirst()))
-        case "three-faces": ThreeFaces(source: (part(0), part(1)), faces: [(part(2), part(3), Palette.bad), (part(4), part(5), Palette.accent),
-                                                                             (part(6), part(7), Palette.secPurple)])
-        case "lethal-trifecta": Trifecta(legs: [(part(0), Palette.accent), (part(1), Palette.secGuides), (part(2), Palette.bad)], center: part(3))
+        case "three-faces": ThreeFaces(source: (part(0), part(1)), faces: [(part(2), part(3), Palette.bad), (part(4), part(5), FigureInk.blue),
+                                                                             (part(6), part(7), FigureInk.purple)])
+        case "lethal-trifecta": Trifecta(legs: [(part(0), FigureInk.blue), (part(1), FigureInk.green), (part(2), Palette.bad)], center: part(3))
         case "purple-loop": PurpleLoop(title: part(0), subtitle: part(1), steps: Array(p.dropFirst(2)))
         case "blast-radius": ContainmentRing(title: part(0))
-        case "patching-deficit": PatchingDeficit(rows: [(part(0), part(1), Palette.bad), (part(2), part(3), Palette.accent)], note: part(4))
+        case "patching-deficit": PatchingDeficit(rows: [(part(0), part(1), Palette.bad), (part(2), part(3), FigureInk.blue)], note: part(4))
         default: EmptyView()
         }
     }
@@ -60,10 +71,10 @@ private struct AutonomyDial: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            FigureLabel(text: title, color: Palette.accent)
+            FigureLabel(text: title, color: FigureInk.blue)
             ZStack {
-                Capsule().fill(LinearGradient(colors: [Palette.fg2, Palette.accent], startPoint: .leading, endPoint: .trailing)).frame(height: 8)
-                Circle().fill(Palette.bg2).overlay(Circle().strokeBorder(Palette.accent, lineWidth: 2.5)).frame(width: knob, height: knob)
+                Capsule().fill(LinearGradient(colors: [Palette.fg2, FigureInk.blue], startPoint: .leading, endPoint: .trailing)).frame(height: 8)
+                Circle().fill(Palette.bg2).overlay(Circle().strokeBorder(FigureInk.blue, lineWidth: 2.5)).frame(width: knob, height: knob)
             }
             .frame(height: knob)
             ViewThatFits(in: .horizontal) {
@@ -71,12 +82,12 @@ private struct AutonomyDial: View {
                 HStack(spacing: 0) {
                     ForEach(Array(stops.enumerated()), id: \.offset) { i, s in
                         if i > 0 { Spacer(minLength: 14) }
-                        FigureLabel(text: s, color: i == stops.count - 1 ? Palette.accent : Palette.fg2).fixedSize()
+                        FigureLabel(text: s, color: i == stops.count - 1 ? FigureInk.blue : Palette.fg2).fixedSize()
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(stops.enumerated()), id: \.offset) { i, s in
-                        FigureLabel(text: "\(i + 1)  \(s)", color: i == stops.count - 1 ? Palette.accent : Palette.fg2)
+                        FigureLabel(text: "\(i + 1)  \(s)", color: i == stops.count - 1 ? FigureInk.blue : Palette.fg2)
                     }
                 }
             }
@@ -91,7 +102,7 @@ private struct ThreeFaces: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            box(source.0, source.1, Palette.accent)
+            box(source.0, source.1, FigureInk.blue)
             ForEach(Array(faces.enumerated()), id: \.offset) { i, f in
                 HStack(alignment: .top, spacing: 0) {
                     Branch(last: i == faces.count - 1).frame(width: 28)
@@ -178,22 +189,22 @@ private struct PurpleLoop: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Icon(.loop, size: 14, color: Palette.secPurple, lineWidth: 2)
-                FigureLabel(text: title, color: Palette.secPurple)
+                Icon(.loop, size: 14, color: FigureInk.purple, lineWidth: 2)
+                FigureLabel(text: title, color: FigureInk.purple)
             }
             FigureLabel(text: subtitle)
             HStack(alignment: .top, spacing: 10) {
                 // the line back from the last step to the first
-                LoopReturn().stroke(Palette.secPurple, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)).frame(width: 16)
+                LoopReturn().stroke(FigureInk.purple, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)).frame(width: 16)
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                         HStack(spacing: 8) {
-                            Text("\(i + 1)").font(DS.font(Typo.monoBold, 11, .caption)).foregroundStyle(Palette.secPurple)
+                            Text("\(i + 1)").font(DS.font(Typo.monoBold, 11, .caption)).foregroundStyle(FigureInk.purple)
                             FigureLabel(text: s, color: Palette.fg)
                         }
                         .padding(.horizontal, 12).padding(.vertical, 6)
                         .background(Palette.bg, in: Capsule())
-                        .overlay(Capsule().strokeBorder(Palette.secPurple, lineWidth: 1.2))
+                        .overlay(Capsule().strokeBorder(FigureInk.purple, lineWidth: 1.2))
                     }
                 }
             }
@@ -225,7 +236,7 @@ private struct ContainmentRing: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            FigureLabel(text: title, color: Palette.secPurple)
+            FigureLabel(text: title, color: FigureInk.purple)
             Canvas { ctx, size in
                 // the website's 200 by 120 drawing, scaled to fit
                 let k = min(size.width / 200, size.height / 120)
@@ -241,10 +252,10 @@ private struct ContainmentRing: View {
                 line(pt(80, 32), pt(150, 32), Palette.fg2)
                 line(pt(80, 88), pt(150, 88), Palette.bad, dash: [3, 3])
                 line(pt(150, 32), pt(150, 88), Palette.fg2)
-                dot(pt(30, 60), 5, Palette.accent)
+                dot(pt(30, 60), 5, FigureInk.blue)
                 dot(pt(80, 32), 4, Palette.fg2)
                 dot(pt(80, 88), 4, Palette.fg2)
-                dot(pt(150, 32), 4, Palette.link)
+                dot(pt(150, 32), 4, FigureInk.cyan)
                 dot(pt(150, 88), 6, Palette.bad)
                 ctx.stroke(Path(ellipseIn: CGRect(x: pt(150, 88).x - 13 * k, y: pt(150, 88).y - 13 * k, width: 26 * k, height: 26 * k)),
                            with: .color(Palette.bad.opacity(0.5)), lineWidth: k)

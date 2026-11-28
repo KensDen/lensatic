@@ -33,11 +33,11 @@ struct ShareCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
-                Icon(.compass, size: 18, color: Palette.secGuides, lineWidth: 2.2)
+                Icon(.compass, size: 18, color: Palette.accent, lineWidth: 2.2)
                 Text("Lensatic").font(DS.caption).foregroundStyle(Palette.fg2)
             }
             VStack(alignment: .leading, spacing: 6) {
-                Eyebrow(text: face.eyebrow, small: true).fixedSize(horizontal: false, vertical: true)
+                Eyebrow(text: face.eyebrow, color: Palette.accent, small: true).fixedSize(horizontal: false, vertical: true)
                 // the last two words kept together, so the title never ends on one word (nit 2)
                 Text(keepWhole(ShareCard.lastTwoTogether(face.title))).font(DS.cardTitle).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
             }
@@ -54,7 +54,7 @@ struct ShareCard: View {
         .padding(22)
         .frame(width: ShareCard.width, alignment: .leading)
         .background(Palette.bg2)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.secMaps).frame(height: 4) }
+        .overlay(alignment: .top) { Rectangle().fill(Palette.accent).frame(height: 4) }
         .environment(\.colorScheme, scheme)
         .environment(\.dynamicTypeSize, .large)
     }

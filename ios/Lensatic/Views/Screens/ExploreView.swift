@@ -24,7 +24,7 @@ struct ExploreView: View {
             Group {
                 SwiftUI.Section {
                     ScreenHeader(title: AppTab.explore.title)
-                        .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 4, trailing: 20))
+                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 4, trailing: 0))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     // the modes: a segmented control under the title
@@ -102,12 +102,12 @@ struct FunctionJumpRow: View {
         HStack(spacing: 6) {
             ForEach(functions, id: \.id) { fn in
                 Button { jump(fn.id) } label: {
-                    Text(fn.id.rawValue).font(DS.style(.subheadline).weight(.semibold))
-                        .foregroundStyle(fn.id == current ? Palette.onSecMaps : Color.primary)
+                    Text(fn.id.rawValue).font(DS.style(.subheadline, .semibold))
+                        .foregroundStyle(fn.id == current ? Palette.onAccent : Palette.fg)
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .frame(maxWidth: .infinity, minHeight: 32)
-                        .background(fn.id == current ? Palette.secMaps : Palette.bg3, in: Capsule())
-                        .overlay(Capsule().strokeBorder(fn.id == current ? Palette.secMaps : Palette.line, lineWidth: 1))
+                        .background(fn.id == current ? Palette.accent : Palette.bg3, in: Capsule())
+                        .overlay(Capsule().strokeBorder(fn.id == current ? Palette.accent : Palette.line, lineWidth: 1))
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -136,11 +136,11 @@ struct ModePicker<Value: Hashable>: View {
             ForEach(options, id: \.0) { value, label in
                 Button { selection = value } label: {
                     HStack(spacing: 12) {
-                        Text(label).font(DS.style(.body)).foregroundStyle(.primary)
+                        Text(label).font(DS.style(.body)).foregroundStyle(Palette.fg)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
                         if value == selection {
-                            Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Palette.link).accessibilityHidden(true)
+                            Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Palette.accent).accessibilityHidden(true)
                         }
                     }
                     .frame(minHeight: 44)
@@ -182,19 +182,19 @@ struct StackView: View {
                     VStack(spacing: 0) {
                         ForEach(screen.layers, id: \.id) { layer in
                             padRow(layer.id) { layerRow(layer, onPath: onPath) }
-                            if layer.id != screen.layers.last?.id { Divider().overlay(Palette.line).padding(.leading, 42) }
+                            if layer.id != screen.layers.last?.id { Divider().overlay(Palette.line).padding(.leading, 44) }
                         }
                     }
-                    .lxCard(radius: LxCard.inList(12))
+                    .lxCard()
                     // the AI column's side tile (build 6): the question runs under the title at the tile's full width, where
                     // beside the icon it wrapped into a narrow column
                     Button { model.push(.layer(column.id)) } label: {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 12) {
-                                IconTile(symbol: RowIcon.aiColumn.0, tint: RowIcon.aiColumn.1)
-                                Text(TitleCase.apply(column.name)).font(DS.style(.body)).foregroundStyle(.primary)
+                                IconTile(symbol: RowIcon.aiColumn)
+                                Text(TitleCase.apply(column.name)).font(DS.style(.body)).foregroundStyle(Palette.fg)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                                Chevron()
                             }
                             Text(column.shortQuestion).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -208,7 +208,7 @@ struct StackView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityHint(column.question)
                     .accessibilityIdentifier("layer-\(column.id)")
-                    .lxCard(radius: LxCard.inList(12), tint: Palette.secPurple).frame(maxWidth: 300)
+                    .lxCard().frame(maxWidth: 300)
                 }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
@@ -221,7 +221,7 @@ struct StackView: View {
         // the AI column, a sixth row under the layers, tinted as the column and labelled from its content; a section of
         // its own, so its tint never reads as a row left selected
         if sizeClass != .regular, let column = screen.column {
-            SwiftUI.Section { columnLink(column).listRowBackground(Palette.secPurple.opacity(0.18)) }
+            SwiftUI.Section { columnLink(column) }
         }
         // the adversary column (Round 2): the knowledge bases the Frameworks tab places beside the stack, reached from
         // the stack as well, so both tabs draw one map
@@ -229,8 +229,8 @@ struct StackView: View {
         if !L.adversary.isEmpty, let group = L.adversary.first.flatMap({ L.group($0.group) }) {
             SwiftUI.Section {
                 NavigationLink(value: Nav.group(group.id)) {
-                    TileRow(icon: ("exclamationmark.shield.fill", .pink), title: L.label("adversaryColumn"), subtitle: L.label("adversaryLine"),
-                            value: L.adversary.count == 1 ? "1 \(L.label("knowledgeBase"))" : "\(L.adversary.count) \(L.label("knowledgeBases"))")
+                    TileRow(icon: RowIcon.adversary, title: L.label("adversaryColumn"), subtitle: L.label("adversaryLine"),
+                            detail: L.adversary.count == 1 ? "1 \(L.label("knowledgeBase"))" : "\(L.adversary.count) \(L.label("knowledgeBases"))")
                 }
                 .accessibilityIdentifier("layer-adversary")
             } footer: {
@@ -252,7 +252,7 @@ struct StackView: View {
         let own = Set(StackScreen.entryIds(layer, store: model.store))
         let n = own.count + model.frameworks.frameworks(onLayer: layer.id).filter { f in f.entityId.map { !own.contains($0) } ?? true }.count
         return TileRow(icon: RowIcon.layer(layer.order), title: TitleCase.apply(layer.name), subtitle: layer.shortQuestion,
-                       note: layer.id == onPath ? "On your path" : nil, value: n == 1 ? "1 framework" : "\(n) frameworks")
+                       detail: n == 1 ? "1 framework" : "\(n) frameworks", note: layer.id == onPath ? "On your path" : nil)
     }
 
     private func columnCount(_ column: Layer) -> String {
@@ -261,7 +261,7 @@ struct StackView: View {
     }
 
     private func columnRow(_ column: Layer) -> TileRow {
-        TileRow(icon: RowIcon.aiColumn, title: TitleCase.apply(column.name), subtitle: column.shortQuestion, value: columnCount(column))
+        TileRow(icon: RowIcon.aiColumn, title: TitleCase.apply(column.name), subtitle: column.shortQuestion, detail: columnCount(column))
     }
 
     private func layerLink(_ layer: Layer, onPath: String?) -> some View {
@@ -285,7 +285,7 @@ struct StackView: View {
         return Button { model.push(.layer(id)) } label: {
             HStack(spacing: 8) {
                 content()
-                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                Chevron()
             }
             .padding(.vertical, 8)
             .frame(minHeight: 44)
@@ -345,7 +345,7 @@ struct MatrixView: View {
                             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
                                                           : AnyLayout(HStackLayout(alignment: .firstTextBaseline))) {
                                 Text(row.crossCutting ? "\(row.name) (\(model.store.label("crossCutting")))" : row.name)
-                                    .font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                                    .font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                                 if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                                 if !row.capabilities.isEmpty {
                                     Text("\(model.store.label("capabilities")) \(row.capabilities.joined(separator: " "))")
@@ -360,7 +360,7 @@ struct MatrixView: View {
                     .accessibilityIdentifier("cell-\(screen.view.rawValue)-\(row.pillar)-\(fn.id.rawValue)")
                 }
             } header: {
-                ListNote("\(fn.id.rawValue) \(fn.name)")
+                ListHeader("\(fn.id.rawValue) \(fn.name)")
             }
         }
     }
@@ -405,10 +405,10 @@ struct FunctionSection: View {
     var body: some View {
         SwiftUI.Section {
             VStack(alignment: .leading, spacing: 10) {
-                ProseText(run: prose[card.question], font: DS.style(.headline), color: .primary)
+                ProseText(run: prose[card.question], font: DS.style(.headline), color: Palette.fg)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(model.store.label("whereZtLands")).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
-                    ProseText(run: prose[card.landing], font: DS.style(.subheadline), color: .primary)
+                    ProseText(run: prose[card.landing], font: DS.style(.subheadline), color: Palette.fg)
                 }
                 FlowLayout(spacing: 6) {
                     ForEach(card.function.categories, id: \.code) { c in
@@ -425,10 +425,10 @@ struct FunctionSection: View {
             // the pillars one tap down, the row the control (a hidden chevron turns), so nothing in it goes unnamed
             Button { open.toggle() } label: {
                 HStack {
-                    Text("By Pillar").font(DS.style(.body)).foregroundStyle(Palette.link)
+                    Text("By Pillar").font(DS.style(.body)).foregroundStyle(Palette.accent)
                         .fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                     Spacer()
-                    Icon(.chevronRight, size: 14, color: Palette.fg2).rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
+                    Chevron().rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
                 }
                 .frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -438,13 +438,13 @@ struct FunctionSection: View {
             if open {
                 ForEach(card.pillars, id: \.name) { p in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(p.name).font(DS.style(.subheadline).weight(.semibold)).foregroundStyle(.primary)
+                        Text(p.name).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.fg)
                         ProseText(run: prose[p.line], font: DS.style(.subheadline), color: Palette.fg2, lineSpacing: 2)
                     }
                 }
             }
         } header: {
-            ListNote("\(card.function.id.rawValue) \(card.function.name)")
+            ListHeader("\(card.function.id.rawValue) \(card.function.name)")
         }
     }
 }
@@ -464,18 +464,17 @@ struct LayerView: View {
             let layer = screen.layer
             let p = screen.prose
             ListScreen(eyebrow: layer.isColumn ? nil : "\(model.store.label("layer")) \(layer.order)",
-                       eyebrowColor: layer.isColumn ? Palette.secPurple : Palette.secMaps,
                        title: TitleCase.apply(layer.name), identifier: "layer-screen-\(id)") {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        ProseText(run: p[screen.question], font: DS.style(.headline), color: .primary)
+                        ProseText(run: p[screen.question], font: DS.style(.headline), color: Palette.fg)
                         ProseText(run: p[screen.oneLiner], font: DS.style(.subheadline), color: Palette.fg2)
                         if let note = screen.note {
-                            ProseText(run: p[note], font: DS.style(.subheadline), color: .primary)
+                            ProseText(run: p[note], font: DS.style(.subheadline), color: Palette.fg)
                             if let rest = screen.noteRest {
-                                if noteOpen { ProseText(run: p[rest], font: DS.style(.subheadline), color: .primary) }
+                                if noteOpen { ProseText(run: p[rest], font: DS.style(.subheadline), color: Palette.fg) }
                                 Button { noteOpen.toggle() } label: {
-                                    Text(noteOpen ? "Show Less" : "Read More").font(DS.style(.subheadline)).foregroundStyle(Palette.link)
+                                    Text(noteOpen ? "Show Less" : "Read More").font(DS.style(.subheadline)).foregroundStyle(Palette.accent)
                                         .frame(minHeight: 44).contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
@@ -493,7 +492,7 @@ struct LayerView: View {
                     SwiftUI.Section {
                         ForEach(more) { f in FrameworkRow(framework: f, line: f.purpose) }
                     } header: {
-                        ListNote(model.frameworks.label(layer.isColumn ? "alsoInColumn" : "alsoOnLayer"))
+                        ListHeader(model.frameworks.label(layer.isColumn ? "alsoInColumn" : "alsoOnLayer"))
                     } footer: {
                         ListNote(model.frameworks.label("alsoOnLayerLine"))
                     }
@@ -503,7 +502,7 @@ struct LayerView: View {
                     SwiftUI.Section {
                         ForEach(Array(screen.soc.enumerated()), id: \.offset) { _, row in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(row.function).font(DS.style(.headline)).foregroundStyle(.primary)
+                                Text(row.function).font(DS.style(.headline)).foregroundStyle(Palette.fg)
                                 ProseText(run: p[row.outcome], font: DS.style(.subheadline), color: Palette.fg2, lineSpacing: 2)
                             }
                             .accessibilityElement(children: .combine)
@@ -516,7 +515,7 @@ struct LayerView: View {
                     SwiftUI.Section {
                         ForEach(screen.helpers, id: \.id) { h in HelperRow(helper: h, prose: p) }
                     } header: {
-                        ListNote(model.store.navTitle(.helper))
+                        ListHeader(model.store.navTitle(.helper))
                     }
                 }
             }
@@ -531,7 +530,7 @@ struct LayerView: View {
                 if let e = model.store.entities[eid] {
                     NavigationLink(value: Nav.entity(eid)) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(e.displayName).font(DS.style(.body)).foregroundStyle(.primary)
+                            Text(e.displayName).font(DS.style(.body)).foregroundStyle(Palette.fg)
                             Text(keepWhole(e.shortSummary)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -541,7 +540,7 @@ struct LayerView: View {
                 }
             }
         } header: {
-            ListNote(title)
+            ListHeader(title)
         }
     }
 }
@@ -558,10 +557,10 @@ struct HelperRow: View {
         // the question is the row's control; its answer and entries follow as a row of their own when open
         Button { open.toggle() } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                ProseText(run: prose[helper.question], font: DS.style(.body), color: .primary)
+                ProseText(run: prose[helper.question], font: DS.style(.body), color: Palette.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
-                Icon(.chevronRight, size: 14, color: Palette.fg2).rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
+                Chevron().rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
             }
             .frame(minHeight: 44).contentShape(Rectangle())
         }
@@ -570,7 +569,7 @@ struct HelperRow: View {
         .accessibilityIdentifier("helper-\(helper.id)")
         if open {
             VStack(alignment: .leading, spacing: 8) {
-                ProseText(run: prose[helper.answer], font: DS.style(.subheadline), color: .primary)
+                ProseText(run: prose[helper.answer], font: DS.style(.subheadline), color: Palette.fg)
                 FlowLayout {
                     ForEach(helper.entityIds, id: \.self) { eid in
                         if let e = model.store.entities[eid] {

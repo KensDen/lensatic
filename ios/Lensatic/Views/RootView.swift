@@ -12,7 +12,7 @@ struct RootView: View {
         @Bindable var model = model
         let picked = model.door != nil
         Shell()
-        .tint(Palette.link)
+        .tint(Palette.accent)
         .sheet(isPresented: Binding(get: { model.changingDoor && picked }, set: { if !$0 { model.changingDoor = false } })) {
             WelcomeView(isChange: true)
                 .environment(model)
@@ -20,7 +20,7 @@ struct RootView: View {
         .fullScreenCover(isPresented: Binding(get: { model.changingDoor && !picked }, set: { if !$0 { model.changingDoor = false } })) {
             WelcomeView(isFirst: true)
                 .environment(model)
-                .tint(Palette.link)
+                .tint(Palette.accent)
         }
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             if let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String { model.openSpotlight(id) }
@@ -95,10 +95,10 @@ struct Shell: View {
         .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.2), value: model.sourcesFor)
         .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.2), value: model.glossaryEntry)
         .sheet(isPresented: Binding(get: { model.sourcesFor != nil }, set: { if !$0 { model.sourcesFor = nil } })) {
-            if let id = model.sourcesFor { SourcesSheet(id: id).environment(model).tint(Palette.link).opensLinksInApp(model) }
+            if let id = model.sourcesFor { SourcesSheet(id: id).environment(model).tint(Palette.accent).opensLinksInApp(model) }
         }
         .sheet(item: $model.glossaryEntry) { entry in
-            GlossarySheetView(slug: entry.slug).environment(model).tint(Palette.link).opensLinksInApp(model)
+            GlossarySheetView(slug: entry.slug).environment(model).tint(Palette.accent).opensLinksInApp(model)
         }
     }
 

@@ -111,11 +111,13 @@ PROCESS_WORDS = ["handoff"]  # planning vocabulary that must not ship in content
 
 # --------------------------------------------------------------------------- short text (content 1.2.19)
 # The app's card shows shortSummary in IBM Plex Sans 17 pt across 350 pt (a 390 pt phone less its 20 pt margins); the
-# Sources sheet shows shortNote in 14 pt across 326 pt (the sheet, less its 20 pt margins and the note's 12 pt padding). The check lays each text out with the bundled face's own
+# Sources sheet shows shortNote in 15 pt across 318 pt (Lensatic 2.0, Round 7, the design pass: the one subtitle size, in
+# the sheet less its 20 pt margins and the card's 16 pt padding; 14 pt across 326 pt until then), and keeps a note's last
+# two words together (no_orphan, the app's noOrphan). The check lays each text out with the bundled face's own
 # advance widths, breaking where the app can (spaces, and after a hyphen before a letter; never inside a designation such
 # as "SP 800-53" or a date, which the app keeps whole), and holds it to a line count and to no one-word last line.
 PLEX_SANS = ROOT / "ios" / "Lensatic" / "Resources" / "Fonts" / "IBMPlexSans-Regular.ttf"
-SHORT_LAYOUT = {"shortSummary": (17.0, 350.0, 3), "shortNote": (14.0, 326.0, 4)}
+SHORT_LAYOUT = {"shortSummary": (17.0, 350.0, 3), "shortNote": (15.0, 318.0, 4)}
 SHORT_NOTE_FROM = 160  # a note longer than this carries a shortNote; a shorter one is shown whole
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 NBSP = " "
@@ -161,6 +163,16 @@ def keep_whole(s: str) -> str:
     """What the app keeps on one line: a designation and its number (SP 800-53, EO 14306), and a date (17 July 2026)."""
     s = re.sub(r"\b([A-Z]{2,}) (?=\d)", lambda m: m.group(1) + NBSP, s)
     return re.sub(rf"\b(\d{{1,2}}) ({MONTHS}) (\d{{4}})\b", lambda m: NBSP.join(m.groups()), s)
+
+
+def no_orphan(s: str) -> str:
+    """The app's noOrphan: a text's last two words kept together when they are short enough to wrap as one (24 characters
+    or fewer), so it never ends on a one-word line."""
+    last = s.rfind(" ")
+    if last < 0:
+        return s
+    start = s.rfind(" ", 0, last) + 1
+    return s if len(s) - start > 24 else s[:last] + NBSP + s[last + 1:]
 
 
 def lay_out(text: str, size: float, width: float, font: tuple[int, dict[int, int]]) -> list[str]:
@@ -1079,7 +1091,7 @@ def main() -> int:
                     if not re.search(rf"(?<![\d.]){re.escape(num)}(?![\d])", long_text):
                         errs.append(f"{where}.{key}: the number {num} is not in its {long_key}")
                 size, width, most = SHORT_LAYOUT[key]
-                lines = lay_out(text, size, width, font)
+                lines = lay_out(no_orphan(text) if key == "shortNote" else text, size, width, font)
                 worst[key] = max(worst[key], len(lines))
                 if len(lines) > most:
                     errs.append(f"{where}.{key}: {len(lines)} lines on a phone, at most {most}")

@@ -43,13 +43,13 @@ struct CompareView: View {
             let overlap = model.screen("overlap-\(a)-\(b)") { L.overlap(a, b) }
             let wide = sizeClass == .regular && !typeSize.isAccessibilitySize
             let nameA = named?.aName ?? fa.shortName, nameB = named?.bName ?? fb.shortName
-            ListScreen(eyebrow: L.label("compare"), eyebrowColor: Palette.fg2,
+            ListScreen(eyebrow: L.label("compare"),
                        title: "\(nameA) \(L.label("with")) \(nameB)", identifier: "compare-screen") {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 10) {
                         ComparePair(a: fa, b: fb, nameA: named?.aName, nameB: named?.bName)
                         if let verdict = named?.verdict {
-                            Text(verdict).font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                            Text(verdict).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("compare-verdict")
                         }
                     }
@@ -62,14 +62,14 @@ struct CompareView: View {
                         CompareRow(row: .init(label: L.label("size"), a: CompareView.size(fa), b: CompareView.size(fb)), a: fa, b: fb, nameA: nameA, nameB: nameB, wide: wide)
                     }
                 } header: {
-                    ListNote(L.label("sideBySide"))
+                    ListHeader(L.label("sideBySide"))
                 }
                 SwiftUI.Section {
-                    Text(connect(fa, fb)).font(DS.style(.body)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                    Text(connect(fa, fb)).font(DS.style(.body)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 4)
                         .accessibilityIdentifier("compare-connect")
                 } header: {
-                    ListNote(L.label("howTheyConnect"))
+                    ListHeader(L.label("howTheyConnect"))
                 }
                 if let overlap {
                     SwiftUI.Section {
@@ -77,16 +77,15 @@ struct CompareView: View {
                             .font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                             .padding(.vertical, 2)
                         ForEach(overlap.rows) { row in OverlapRow(row: row, overlap: overlap) }
-                        Text(CompareView.reachedLine(overlap, labels: L)).font(DS.style(.subheadline).weight(.semibold)).foregroundStyle(.primary)
+                        Text(CompareView.reachedLine(overlap, labels: L)).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.fg)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.vertical, 2)
                             .accessibilityIdentifier("compare-reached")
                     } header: {
-                        ListNote(L.label("whereTheyOverlap"))
+                        ListHeader(L.label("whereTheyOverlap"))
                     } footer: {
                         if let s = overlap.from.sources.first(where: { $0.id == overlap.crosswalk.sourceId }) {
-                            ListNote(dotted([s.publisher, overlap.crosswalk.edition, SourceRows.checked(s.verification, store: model.store, labels: L)],
-                                            separator: model.store.label("metaSeparator")))
+                            MetaLine(parts: [s.publisher, overlap.crosswalk.edition, SourceRows.checked(s.verification, store: model.store, labels: L)], separator: model.store.label("metaSeparator"), font: DS.style(.footnote))
                         }
                     }
                 } else if a == b, let line = named?.overlapLine {
@@ -99,7 +98,7 @@ struct CompareView: View {
                             ForEach(sets) { o in
                                 NavigationLink(value: Nav.baseline(fa.id, o.selection.id)) {
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(o.selection.name).font(DS.style(.body)).foregroundStyle(.primary)
+                                        Text(o.selection.name).font(DS.style(.body)).foregroundStyle(Palette.fg)
                                         Text(L.label("setOverlapRow").replacingOccurrences(of: "{n}", with: Rules.grouped(o.named))
                                             .replacingOccurrences(of: "{m}", with: Rules.grouped(o.selection.members.count))
                                             .replacingOccurrences(of: "{unit}", with: host.depth.value?.unit ?? "")
@@ -112,10 +111,10 @@ struct CompareView: View {
                                 .accessibilityIdentifier("set-overlap-\(o.selection.id)")
                             }
                         } header: {
-                            ListNote(L.label("whereTheyOverlap"))
+                            ListHeader(L.label("whereTheyOverlap"))
                         } footer: {
                             if let s = fa.sources.first(where: { $0.id == walk.sourceId }) {
-                                ListNote(dotted([s.publisher, s.edition, SourceRows.checked(s.verification, store: model.store, labels: L)], separator: model.store.label("metaSeparator")))
+                                MetaLine(parts: [s.publisher, s.edition, SourceRows.checked(s.verification, store: model.store, labels: L)], separator: model.store.label("metaSeparator"), font: DS.style(.footnote))
                             }
                         }
                     }
@@ -125,25 +124,25 @@ struct CompareView: View {
                             .padding(.vertical, 2)
                             .accessibilityIdentifier("compare-no-crosswalk")
                     } header: {
-                        ListNote(L.label("whereTheyOverlap"))
+                        ListHeader(L.label("whereTheyOverlap"))
                     }
                 }
                 SwiftUI.Section {
                     Label {
-                        Text(named?.noScore ?? L.label("noScoreGeneric")).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                        Text(named?.noScore ?? L.label("noScoreGeneric")).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                     } icon: {
                         Image(systemName: "scalemass").foregroundStyle(Palette.fg2).accessibilityHidden(true)
                     }
                     .padding(.vertical, 2)
                     .accessibilityIdentifier("compare-no-score")
                 } header: {
-                    ListNote(L.label("noScoreTitle"))
+                    ListHeader(L.label("noScoreTitle"))
                 }
                 SwiftUI.Section {
                     FrameworkRow(framework: fa, line: fa.purpose)
                     if a != b { FrameworkRow(framework: fb, line: fb.purpose) }
                 } header: {
-                    ListNote(a == b ? L.label("openIt") : L.label("openEach"))
+                    ListHeader(a == b ? L.label("openIt") : L.label("openEach"))
                 }
             }
         }
@@ -208,8 +207,8 @@ struct CompareRow: View {
 
     private func cell(_ f: Framework, _ name: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Eyebrow(text: name, color: f.tone, small: true)
-            Text(text).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            Eyebrow(text: name, small: true)
+            Text(text).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -230,8 +229,8 @@ struct OverlapRow: View {
         NavigationLink(value: Nav.node(overlap.from.id, row.node.id)) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if identified { NodeBadge(id: row.node.id, tone: overlap.from.tone) }
-                    Text(row.node.title ?? row.node.id).font(DS.style(.body)).foregroundStyle(.primary)
+                    if identified { NodeBadge(id: row.node.id) }
+                    Text(row.node.title ?? row.node.id).font(DS.style(.body)).foregroundStyle(Palette.fg)
                 }
                 Text(L.label("overlapRow").replacingOccurrences(of: "{linked}", with: "\(row.linked)").replacingOccurrences(of: "{leaves}", with: "\(row.leaves)")
                     .replacingOccurrences(of: "{unit}", with: leaf).replacingOccurrences(of: "{targets}", with: "\(row.targets)")
@@ -239,7 +238,7 @@ struct OverlapRow: View {
                     .replacingOccurrences(of: "{name}", with: overlap.to.shortName))
                     .font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                 if !row.leading.isEmpty {
-                    Text("\(L.label("mostIn")) \(row.leading.joined(separator: ", "))").font(DS.style(.footnote)).foregroundStyle(overlap.to.tone)
+                    Text("\(L.label("mostIn")) \(row.leading.joined(separator: ", "))").font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

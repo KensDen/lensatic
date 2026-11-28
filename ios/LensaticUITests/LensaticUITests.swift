@@ -276,7 +276,13 @@ final class LensaticUITests: XCTestCase {
         // the tab bar's own ground starts a few points above its buttons, and a plain scroll view's content shows through
         // it there (Lensatic 2.0: the Frameworks tab): a line in that band is measured against the bar, so the region an
         // audit reads ends above it
-        let top = max(frame.minY, bars.map(\.maxY).max() ?? statusBar, statusBar), bottom = min(frame.maxY, window.maxY, tabBarTop() - 10)
+        var top = max(frame.minY, bars.map(\.maxY).max() ?? statusBar, statusBar)
+        let bottom = min(frame.maxY, window.maxY, tabBarTop() - 10)
+        // Explore's matrix pins its jump row over the list once the row has scrolled away (build 6): a row under that bar
+        // is hidden by it, and a contrast read of it measures the bar (Round 7: with the page margins of the design pass
+        // a row came to rest wholly under the bar)
+        let pinned = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'matrix-jump-pinned-'")).firstMatch
+        if pinned.exists { top = max(top, pinned.frame.maxY + 8) }
         return CGRect(x: frame.minX, y: top, width: frame.width, height: max(0, bottom - top))
     }
 
@@ -314,7 +320,8 @@ final class LensaticUITests: XCTestCase {
             let window = app.windows.firstMatch.frame
             let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Switch paths anytime from My Path'")).firstMatch
             XCTAssertTrue(footer.exists, "the footer says where to switch paths")
-            XCTAssertTrue(app.staticTexts["MY PATH"].exists, "the eyebrow names My Path, in capitals (the tab's label is not)")
+            // Round 7: the eyebrow is drawn in capitals and read as written, so VoiceOver hears "My Path"
+            XCTAssertTrue(app.staticTexts["My Path"].exists, "the eyebrow names My Path")
             // content release 1.0.1 (6.14, Ken's ruling of 7 November 2026): each trailhead says who it is for in one
             // short line, and all five, with the footer, fit without a scroll at the default size on every phone
             // Lensatic 2.0, Round 2: six, with the cloud provider's
@@ -866,8 +873,18 @@ final class LensaticUITests: XCTestCase {
         sleep(1)  // the scroll settles before the audit reads the screen
         // contrast is read where the same rows sit at rest, on the full list below; every other check runs here
         print("AUDIT what changed: contrast read on the changes screen at rest, not after the swipe")
+        var cut = false
         try audit("what changed", region: element("what-changed").frame.intersection(visibleRegion(app.scrollViews["my-path"].firstMatch)),
-                  types: XCUIAccessibilityAuditType.all.subtracting(.contrast))
+                  types: XCUIAccessibilityAuditType.all.subtracting(.contrast), cutText: { cut = true })
+        // text with no element is a row the tab bar's edge cuts (Round 7: the third row came to rest across it): read again
+        // with the page moved on by less than two lines and held still, as auditScreen does; that reading fails like any other
+        if cut {
+            let page = app.scrollViews["my-path"].firstMatch
+            let from = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -40)), withVelocity: .slow, thenHoldForDuration: 0.4)
+            settle()
+            try audit("what changed, moved on", region: element("what-changed").frame.intersection(visibleRegion(page)), types: .elementDetection)
+        }
         first.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'entity-card-'")).firstMatch
             .waitForExistence(timeout: 5), "an item opens its entry's card")

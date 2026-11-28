@@ -43,7 +43,7 @@ struct MyPathView: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(eyebrow: door.shortTitle, title: "My Path") {
                     Button { model.changingDoor = true } label: {
-                        Text("Change Path").font(DS.link).foregroundStyle(Palette.link).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        Text("Change Path").font(DS.link).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("change-door")
@@ -57,16 +57,16 @@ struct MyPathView: View {
                             HStack(spacing: 12) {
                                 FrameworkTile(framework: f)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Eyebrow(text: model.frameworks.label("selfCheck"), color: f.tone, small: true)
-                                    Text(check.title).font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-                                    Text(model.frameworks.label("answered").replacingOccurrences(of: "{n}", with: "\(result.answered)").replacingOccurrences(of: "{m}", with: "\(result.total)"))
-                                        .font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                                    Text(check.title).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                                    MetaLine(parts: [model.frameworks.label("selfCheck"),
+                                                     model.frameworks.label("answered").replacingOccurrences(of: "{n}", with: "\(result.answered)").replacingOccurrences(of: "{m}", with: "\(result.total)")],
+                                             separator: model.store.label("metaSeparator"))
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .multilineTextAlignment(.leading)
-                                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                                Chevron()
                             }
-                            .lxCard(radius: 16, tint: f.tone)
+                            .lxCard()
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(.isButton)
                         }
@@ -108,7 +108,7 @@ struct MyPathView: View {
                             SectionLabel(text: model.store.label("notYours"))
                             Text(keepWhole(elsewhere)).font(DS.step).foregroundStyle(Palette.fg2).lineSpacing(2)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .padding(14).frame(maxWidth: .infinity, alignment: .leading).card(radius: 12)
+                                .lxCard()
                                 .accessibilityIdentifier("not-yours")
                         }
                     }
@@ -126,6 +126,9 @@ struct MyPathView: View {
             .padding(.horizontal, 20)
             .padding(.top, 12)
             .padding(.bottom, 24)
+            // as every plain page: a column of at most 720 points, centred on the iPad (Round 7)
+            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .accessibilityIdentifier("my-path")
         .hardTopEdge()
@@ -181,34 +184,32 @@ struct MyPathView: View {
                     if progress.isComplete {
                         // done comes first (build 6): the ring is full, so the card says so, and the deadline, which still
                         // matters, stays as one line under it
-                        Text("Path complete").font(DS.caption).foregroundStyle(Palette.fg2)
-                        Text(progress.total == 1 ? "The step is done" : "All \(progress.total) steps done").font(DS.heroStep).foregroundStyle(Palette.fg)
+                        Eyebrow(text: "Path complete", color: Palette.accent, small: true)
+                        Text(progress.total == 1 ? "The step is done" : "All \(progress.total) steps done").font(DS.hero).foregroundStyle(Palette.fg)
                         if let upcoming, let days = PathPlan.days(from: now, to: upcoming.day) {
-                            Text(dotted(["\(upcoming.due.label) due", Countdown.text(days: days)] + upcoming.due.stated(separator: sep).components(separatedBy: sep), separator: sep))
-                                .font(DS.caption).foregroundStyle(Palette.fg2)
+                            MetaLine(parts: ["\(upcoming.due.label) due", Countdown.text(days: days)] + upcoming.due.stated(separator: sep).components(separatedBy: sep), separator: sep)
                                 .accessibilityIdentifier("path-done-deadline")
                         }
                     } else if let upcoming, let days = PathPlan.days(from: now, to: upcoming.day) {
-                        Text("\(upcoming.due.label) due").font(DS.caption).foregroundStyle(Palette.fg2)
-                        Text(Countdown.text(days: days)).font(DS.countdown).foregroundStyle(Palette.fg)
-                        Text(upcoming.due.stated(separator: sep)).font(DS.caption).foregroundStyle(Palette.fg2)
+                        Eyebrow(text: "\(upcoming.due.label) due", color: Palette.accent, small: true)
+                        Text(Countdown.text(days: days)).font(DS.hero).foregroundStyle(Palette.fg)
+                        MetaLine(parts: upcoming.due.stated(separator: sep).components(separatedBy: sep), separator: sep)
                     } else if let next {
                         // no dated deadline ahead (build 6): the card says so and names the next step by its number; the
                         // step's own row, right below, carries its title, so the card no longer repeats it
-                        Text(model.store.label("pathNoDeadline")).font(DS.caption).foregroundStyle(Palette.fg2)
+                        Eyebrow(text: model.store.label("pathNoDeadline"), color: Palette.accent, small: true)
                         Text(model.store.label("pathStepNext").replacingOccurrences(of: "{n}", with: "\(next.order)")
-                            .replacingOccurrences(of: "{total}", with: "\(progress.total)")).font(DS.heroStep).foregroundStyle(Palette.fg)
+                            .replacingOccurrences(of: "{total}", with: "\(progress.total)")).font(DS.hero).foregroundStyle(Palette.fg)
                     } else {
-                        Text("No required path").font(DS.caption).foregroundStyle(Palette.fg2)
-                        Text(Rules.firstSentence(door.paragraph.value ?? door.whoYouAre).first).font(DS.step).foregroundStyle(Palette.fg)
+                        Eyebrow(text: "No required path", color: Palette.accent, small: true)
+                        Text(Rules.firstSentence(door.paragraph.value ?? door.whoYouAre).first).font(DS.style(.subheadline)).foregroundStyle(Palette.fg)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(16)
-            .card(radius: 16)
+            .lxCard(hero: true)
         }
         .buttonStyle(.plain)
         .disabled(upcoming == nil && next == nil)
@@ -223,25 +224,25 @@ struct MyPathView: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionLabel(text: model.store.label("pathNext"))
             VStack(spacing: 0) {
-                nextRow(TileRow(icon: RowIcon.guide, title: site.guideTitle, note: model.guideStatus.line, noteColor: Palette.fg2), "path-next-guide") {
+                nextRow(TileRow(icon: RowIcon.guide, title: site.guideTitle, subtitle: model.guideStatus.line), "path-next-guide") {
                     model.push(.guide)
                 }
-                Divider().overlay(Palette.line).padding(.leading, 42)
-                nextRow(TileRow(icon: RowIcon.playbook, title: site.playsTitle, note: model.playsStatus.line, noteColor: Palette.fg2), "path-next-plays") {
+                Divider().overlay(Palette.line).padding(.leading, 44)
+                nextRow(TileRow(icon: RowIcon.playbook, title: site.playsTitle, subtitle: model.playsStatus.line), "path-next-plays") {
                     model.push(.plays)
                 }
-                Divider().overlay(Palette.line).padding(.leading, 42)
+                Divider().overlay(Palette.line).padding(.leading, 44)
                 nextRow(TileRow(icon: RowIcon.maps, title: model.store.label("pathAnother")), "path-next-trailhead") {
                     model.changingDoor = true
                 }
-                Divider().overlay(Palette.line).padding(.leading, 42)
-                nextRow(TileRow(icon: RowIcon.changes, title: "What Changed", note: Rules.shortDate(model.store.content.meta.builtOn), noteColor: Palette.fg2),
+                Divider().overlay(Palette.line).padding(.leading, 44)
+                nextRow(TileRow(icon: RowIcon.changes, title: "What Changed", subtitle: Rules.shortDate(model.store.content.meta.builtOn)),
                         "path-next-changes") {
                     model.push(.changes)
                 }
             }
             .padding(.vertical, -8)
-            .lxCard(radius: 12)
+            .lxCard()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("path-next")
@@ -251,7 +252,7 @@ struct MyPathView: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 row
-                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                Chevron()
             }
             .padding(.vertical, 8)
             .frame(minHeight: 44)
@@ -270,7 +271,7 @@ struct MyPathView: View {
             if !rest.isEmpty {
                 Text(rest).font(DS.step).foregroundStyle(Palette.fg).lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(14).frame(maxWidth: .infinity, alignment: .leading).card(radius: 12)
+                    .lxCard()
             }
             landings(door.landings ?? [])
         }
@@ -288,7 +289,7 @@ struct MyPathView: View {
                 Button {
                     if open { openCases.remove(landing.id) } else { openCases.insert(landing.id) }
                 } label: {
-                    Text(open ? "Show Less" : "Read More").font(DS.link).foregroundStyle(Palette.link)
+                    Text(open ? "Show Less" : "Read More").font(DS.link).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -300,7 +301,7 @@ struct MyPathView: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            .padding(14).frame(maxWidth: .infinity, alignment: .leading).card(radius: 12)
+            .lxCard()
         }
     }
 }
@@ -345,7 +346,7 @@ struct StepRow: View {
                         if isDone {
                             DoneMark()
                         } else {
-                            Icon(.circle, size: 24, color: isNext ? Palette.secMaps : Palette.fg2)  // the check's edge at 3:1 or more in both themes (R4)
+                            Icon(.circle, size: 24, color: isNext ? Palette.accent : Palette.fg2)  // the check's edge at 3:1 or more in both themes (R4)
                         }
                     }
                     .frame(width: 44, height: 44)
@@ -364,14 +365,14 @@ struct StepRow: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             if isNext {
-                                Eyebrow(text: "Next" + (layer.map { model.store.label("metaSeparator") + $0 } ?? ""), small: true)
+                                Eyebrow(text: "Next" + (layer.map { model.store.label("metaSeparator") + $0 } ?? ""), color: Palette.accent, small: true)
                             }
                             Text(keepDesignations(step.title))
-                                .font(isNext ? DS.nextTitle : DS.step)
+                                .font(isNext ? DS.style(.headline) : DS.style(.body))
                                 .foregroundStyle(isDone ? Palette.fg2 : Palette.fg)
                                 .strikethrough(isDone, color: Palette.fg2)
                             if isNext, let nextLine {
-                                Text(nextLine).font(DS.caption).foregroundStyle(Palette.fg2)
+                                Text(nextLine).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -379,8 +380,7 @@ struct StepRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                         // the mockup marks only the next step with a chevron; every row still opens in place
                         if isNext || expanded {
-                            Icon(.chevronRight, size: 18, color: Palette.fg2)
-                                .rotationEffect(.degrees(expanded ? 90 : 0))
+                            Chevron().rotationEffect(.degrees(expanded ? 90 : 0))
                         }
                     }
                     .frame(minHeight: 44)
@@ -395,7 +395,7 @@ struct StepRow: View {
             }
             if expanded {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(step.text).font(DS.step).foregroundStyle(Palette.fg).lineSpacing(3)
+                    Text(step.text).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(alignment: .top, spacing: 8) {
                         FlowLayout {
@@ -413,11 +413,11 @@ struct StepRow: View {
                 .padding(.leading, 36)
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         // at the accessibility sizes a title runs past the 44-point control, so the row keeps its own inset (build 6:
         // the checked rows' text touched the row's edges at the largest sizes)
-        .padding(.vertical, isNext ? 14 : typeSize.isAccessibilitySize ? 10 : 2)
-        .card(radius: 12, fill: isNext ? Palette.bg3 : Palette.bg2, stroke: isNext ? Palette.secMaps : Palette.line)
+        .padding(.vertical, isNext ? 14 : typeSize.isAccessibilitySize ? 10 : 4)
+        .card(fill: isNext ? Palette.bg3 : Palette.bg2, stroke: isNext ? Palette.accent : Palette.line)
     }
 }
 
@@ -460,14 +460,14 @@ struct ChangeRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     if isNew { Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
                     VStack(alignment: .leading, spacing: 2) {
-                        if isNew { Text("New").font(DS.style(.footnote).weight(.semibold)).foregroundStyle(Palette.accent) }
-                        Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(.primary)
-                        Text(metaLine).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                        if isNew { Text("New").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
+                        Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
+                        metaLine(DS.style(.footnote))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                    Chevron()
                 }
                 .padding(.vertical, 2)
                 .contentShape(Rectangle())
@@ -481,9 +481,9 @@ struct ChangeRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     if isNew { Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
                     VStack(alignment: .leading, spacing: 2) {
-                        if isNew { Text("New").font(DS.style(.footnote).weight(.semibold)).foregroundStyle(Palette.accent) }
-                        Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(.primary)
-                        Text(metaLine).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                        if isNew { Text("New").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
+                        Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
+                        metaLine(DS.style(.footnote))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
@@ -503,29 +503,30 @@ struct ChangeRow: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 if isNew { Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 2) {
-                    if isNew { Text("New").font(DS.chip).foregroundStyle(Palette.accent) }
-                    Text(keepWhole(item.title)).font(DS.layerTitle).foregroundStyle(Palette.fg)
-                    Text(metaLine).font(DS.caption).foregroundStyle(Palette.fg2)
+                    if isNew { Text("New").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
+                    Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
+                    metaLine(DS.style(.subheadline))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(minHeight: 44)
-            .card(radius: 12)
-            .contentShape(RoundedRectangle(cornerRadius: 12))
+            .card()
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("change-\(item.id)")
     }
 
-    /// The line, each part kept whole so a break falls between parts, never after the separator (R5, item 23).
-    private var metaLine: String {
+    /// The line under the title: its parts kept whole, on one line where they fit and otherwise broken between parts,
+    /// with no dot at the start of a line (Round 7).
+    private func metaLine(_ font: Font) -> MetaLine {
         let sep = model.store.label("metaSeparator")
-        return dotted(Changes.line(item, store: model.store).components(separatedBy: sep), separator: sep)
+        return MetaLine(parts: Changes.line(item, store: model.store).components(separatedBy: sep), separator: sep, font: font)
     }
 }
 
@@ -547,7 +548,7 @@ struct ChangesListView: View {
                 // one control VoiceOver reads as a named switch: the system Toggle exposes its inner switch without a name (R5)
                 Button { showChecks.toggle() } label: {
                     HStack {
-                        Text("Show Source Checks").font(DS.style(.body)).foregroundStyle(.primary)
+                        Text("Show Source Checks").font(DS.style(.body)).foregroundStyle(Palette.fg)
                             .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
                         SwitchGlyph(isOn: showChecks)
                     }
@@ -561,13 +562,14 @@ struct ChangesListView: View {
                 .accessibilityAddTraits(.isToggle)
                 .accessibilityIdentifier("changes-checks")
             } header: {
+                // a sentence, not a label: the note style, not the mono caps of a section header
                 ListNote("What moved in the frameworks, newest first.").accessibilityIdentifier("changes-intro")
             }
             ForEach(Changes.byDay(shown), id: \.day) { group in
                 SwiftUI.Section {
                     ForEach(group.items) { item in ChangeRow(item: item, isNew: !item.kind.isCheck && Changes.isNew(item, since: viewed), inList: true) }
                 } header: {
-                    ListNote(Rules.formatDate(group.day))
+                    ListHeader(Rules.formatDate(group.day))
                 }
             }
         }
@@ -589,7 +591,7 @@ struct SwitchGlyph: View {
 
     var body: some View {
         Capsule()
-            .fill(isOn ? Palette.secMaps : Palette.lineStrong)
+            .fill(isOn ? Palette.accent : Palette.lineStrong)
             .frame(width: 51, height: 31)
             .overlay(alignment: isOn ? .trailing : .leading) {
                 Circle().fill(Palette.bg2).frame(width: 27, height: 27).padding(2).shadow(color: .black.opacity(0.15), radius: 1, y: 1)

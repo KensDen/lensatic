@@ -66,14 +66,13 @@ struct FrameworksView: View {
     /// one tap away and not three screens down.
     private func jumpRow(_ proxy: ScrollViewProxy) -> some View {
         let L = model.frameworks
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+        return ChipRow(ground: Palette.bg) {
                 ForEach(L.catalog.groups.filter { !L.frameworks(in: $0.id).isEmpty }) { g in
                     Button {
                         withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("group-\(g.id)", anchor: .top) }
                     } label: {
                         Text(g.name).font(DS.chip).foregroundStyle(Palette.fg)
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, 14)
                             .frame(minHeight: 44)
                             .background(Palette.bg3, in: Capsule())
                             .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
@@ -83,7 +82,6 @@ struct FrameworksView: View {
                     .accessibilityLabel("\(L.label("jump")) \(g.name)")
                     .accessibilityIdentifier("frameworks-jump-\(g.id)")
                 }
-            }
         }
         .accessibilityIdentifier("frameworks-jump")
     }
@@ -104,10 +102,13 @@ struct FrameworksView: View {
                 Button { model.progress.setFrameworksCompact(list) } label: {
                     Image(systemName: list ? "list.bullet" : "rectangle.grid.1x2")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(compact == list ? Palette.bg2 : Palette.fg)
+                        // the glyph stops growing with its 44-point button (the large content viewer shows it beyond)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        // the chosen view: the accent's glyph and edge on the inset surface, not a filled block of it
+                        .foregroundStyle(compact == list ? Palette.accent : Palette.fg2)
                         .frame(width: 44, height: 36)
-                        .background(compact == list ? Palette.link : Palette.bg3, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(compact == list ? Palette.link : Palette.line, lineWidth: 1))
+                        .background(Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(compact == list ? Palette.accent : Palette.line, lineWidth: 1))
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -115,6 +116,10 @@ struct FrameworksView: View {
                 .accessibilityLabel(L.label(list ? "viewList" : "viewCards"))
                 .accessibilityAddTraits(compact == list ? [.isSelected, .isButton] : .isButton)
                 .accessibilityIdentifier(list ? "frameworks-view-list" : "frameworks-view-cards")
+                .accessibilityShowsLargeContentViewer {
+                    Image(systemName: list ? "list.bullet" : "rectangle.grid.1x2")
+                    Text(L.label(list ? "viewList" : "viewCards"))
+                }
             }
         }
     }
@@ -138,24 +143,24 @@ struct FrameworksView: View {
                             Button { open(.framework(f.id)) } label: { CompactFrameworkRow(framework: f, days: !pane, picked: on) }
                                 .buttonStyle(.plain)
                                 // the pick: a wash of the link colour and a bar at the row's leading edge
-                                .background(on ? Palette.link.opacity(0.12) : Color.clear)
-                                .overlay(alignment: .leading) { if on { Rectangle().fill(Palette.link).frame(width: 3).accessibilityHidden(true) } }
+                                .background(on ? Palette.accent.opacity(0.12) : Color.clear)
+                                .overlay(alignment: .leading) { if on { Rectangle().fill(Palette.accent).frame(width: 3).accessibilityHidden(true) } }
                                 .lxHover()
                                 .id("row-\(f.id)")
                                 .accessibilityAddTraits(on ? .isSelected : [])
                                 .accessibilityIdentifier("framework-card-\(f.id)")
-                            if f.id != cards.last?.id { Divider().overlay(Palette.line).padding(.leading, 14) }
+                            if f.id != cards.last?.id { Divider().overlay(Palette.line).padding(.leading, 44) }
                         }
                     }
-                    .background(Palette.bg2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
+                    .background(Palette.bg2, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
                 } else {
                     grid {
                         ForEach(cards) { f in
                             Button { model.push(.framework(f.id)) } label: { FrameworkCard(framework: f) }
                                 .buttonStyle(.plain)
-                                .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                                 .lxHover()
                                 .accessibilityIdentifier("framework-card-\(f.id)")
                         }
@@ -172,7 +177,7 @@ struct FrameworksView: View {
             grid {
                 ForEach(L.catalog.lands) { land in
                     Button { open(.landing(land.id)) } label: {
-                        ResultRow(title: land.name, line: land.owner, bar: picked(.landing(land.id)) ? Palette.link : Palette.lineStrong, trailing: true)
+                        ResultRow(title: land.name, line: land.owner, bar: picked(.landing(land.id)) ? Palette.accent : Palette.lineStrong, trailing: true)
                     }
                     .buttonStyle(.plain)
                     .lxHover()
@@ -189,7 +194,9 @@ struct FrameworksView: View {
         // Round 2: any two cards. Two menus and a button; the named comparisons follow
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(text: L.label("compareAny"))
-            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+            // one under the other on every width (Round 7): side by side, two framework names were squeezed into
+            // half the card each on a phone and in the iPad's sidebar, which are the only places this card is drawn
+            VStack(alignment: .leading, spacing: 8) {
                 pick(L.label("compareFirst"), model.compareA, "compare-pick-a") { model.compareA = $0 }
                 pick(L.label("compareSecond"), model.compareB, "compare-pick-b") { model.compareB = $0 }
             }
@@ -197,12 +204,12 @@ struct FrameworksView: View {
             Button {
                 if let a = model.compareA, let b = model.compareB, a != b { open(.pair(a, b)) }
             } label: {
-                Text(L.label("compareOpen")).font(DS.style(.subheadline).weight(.semibold))
+                Text(L.label("compareOpen")).font(DS.style(.subheadline, .semibold))
                     // not yet ready: the page's own text on the quiet fill, with a hairline, so it still reads at full contrast
-                    .foregroundStyle(ready ? Palette.bg2 : Palette.fg)
+                    .foregroundStyle(ready ? Palette.onAccent : Palette.fg)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(ready ? Palette.link : Palette.bg3, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ready ? Palette.link : Palette.line, lineWidth: 1))
+                    .background(ready ? Palette.accent : Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(ready ? Palette.accent : Palette.line, lineWidth: 1))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -211,14 +218,14 @@ struct FrameworksView: View {
             .accessibilityHint(ready ? "" : L.label("compareHint"))
             .accessibilityIdentifier("compare-open")
         }
-        .lxCard(radius: 18)
+        .lxCard()
         SectionLabel(text: L.label("compareNamed")).padding(.top, 6)
         ForEach(L.compares) { c in
             if let a = L.byId[c.a], let b = L.byId[c.b] {
                 Button { open(.compare(c.id)) } label: { ComparisonCard(comparison: c, a: a, b: b) }
                     .buttonStyle(.plain)
-                    .overlay { if picked(.compare(c.id)) { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.link, lineWidth: 2).accessibilityHidden(true) } }
-                    .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay { if picked(.compare(c.id)) { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Palette.accent, lineWidth: 2).accessibilityHidden(true) } }
+                    .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                     .lxHover()
                     .accessibilityAddTraits(picked(.compare(c.id)) ? .isSelected : [])
                     .accessibilityIdentifier("compare-card-\(c.id)")
@@ -240,10 +247,10 @@ struct FrameworksView: View {
         } label: {
             HStack(spacing: 8) {
                 if let f = picked.flatMap({ L.byId[$0] }) {
-                    Circle().fill(f.tone).frame(width: 8, height: 8).accessibilityHidden(true)
-                    Text(keepDesignations(f.shortName)).font(DS.style(.subheadline).weight(.semibold)).foregroundStyle(.primary)
+                    Text(keepDesignations(f.shortName)).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.fg)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text(prompt).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
+                    Text(prompt).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2).accessibilityHidden(true)
@@ -266,26 +273,25 @@ struct FrameworksView: View {
             if let f = L.byId[check.frameworkId] {
                 let result = check.result(model.progress.answers(check.id))
                 Button { open(.check(check.id)) } label: {
-                    HStack(alignment: .top, spacing: 12) {
+                    HStack(alignment: .center, spacing: 12) {
                         FrameworkTile(framework: f)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Eyebrow(text: f.shortName, color: f.tone, small: true)
-                            Text(check.title).font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(check.title).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                             Text(check.line).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
-                            Text(L.label("answered").replacingOccurrences(of: "{n}", with: "\(result.answered)").replacingOccurrences(of: "{m}", with: "\(result.total)"))
-                                .font(DS.style(.footnote).weight(.semibold)).foregroundStyle(.primary).padding(.top, 2)
+                            MetaLine(parts: [f.shortName, L.label("answered").replacingOccurrences(of: "{n}", with: "\(result.answered)").replacingOccurrences(of: "{m}", with: "\(result.total)")],
+                                     separator: model.store.label("metaSeparator"), font: DS.style(.footnote)).padding(.top, 2)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .multilineTextAlignment(.leading)
-                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).padding(.top, 8).accessibilityHidden(true)
+                        Chevron()
                     }
-                    .lxCard(radius: 18)
+                    .lxCard()
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                 }
                 .buttonStyle(.plain)
-                .overlay { if picked(.check(check.id)) { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.link, lineWidth: 2).accessibilityHidden(true) } }
-                .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay { if picked(.check(check.id)) { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Palette.accent, lineWidth: 2).accessibilityHidden(true) } }
+                .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                 .lxHover()
                 .accessibilityAddTraits(picked(.check(check.id)) ? .isSelected : [])
                 .accessibilityIdentifier("check-card-\(check.id)")
@@ -337,10 +343,10 @@ struct ComparisonCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ComparePair(a: a, b: b, nameA: comparison.aName, nameB: comparison.bName)
-            Text(comparison.verdict).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            Text(comparison.verdict).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.leading)
-        .lxCard(radius: 18)
+        .lxCard()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
@@ -388,11 +394,11 @@ struct ComparePair: View {
 
     private func side(_ f: Framework, _ name: String?, oneLine: Bool) -> some View {
         HStack(spacing: 8) {
-            FrameworkTile(framework: f, base: 30)
+            FrameworkTile(framework: f)
             VStack(alignment: .leading, spacing: 0) {
-                Text(keepDesignations(name ?? f.shortName)).font(DS.style(.headline)).foregroundStyle(.primary)
+                Text(keepDesignations(name ?? f.shortName)).font(DS.style(.headline)).foregroundStyle(Palette.fg)
                     .fixedSize(horizontal: oneLine, vertical: true)
-                Eyebrow(text: f.kind, color: f.tone, small: true).fixedSize(horizontal: oneLine, vertical: true)
+                Eyebrow(text: f.kind, small: true).fixedSize(horizontal: oneLine, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -411,25 +417,25 @@ struct LandingView: View {
     var body: some View {
         let L = model.frameworks
         if let land = L.catalog.lands.first(where: { $0.id == id }) {
-            ListScreen(eyebrow: L.label("landsEyebrow"), eyebrowColor: Palette.fg2, title: land.name, identifier: "landing-screen") {
+            ListScreen(eyebrow: L.label("landsEyebrow"), title: land.name, identifier: "landing-screen") {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(land.what).font(DS.style(.body)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                        Text(land.what).font(DS.style(.body)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                         Text(land.lands).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.vertical, 4)
                 } header: {
-                    ListNote(land.owner)
+                    ListHeader(land.owner)
                 }
                 SwiftUI.Section {
                     ForEach(land.frameworkIds.compactMap { L.byId[$0] }) { f in FrameworkRow(framework: f, line: f.purpose) }
                 } header: {
-                    ListNote(L.label("landsOn"))
+                    ListHeader(L.label("landsOn"))
                 }
                 SwiftUI.Section {
-                    SourceRows(source: land.source, tone: Palette.link)
+                    SourceRows(source: land.source)
                 } header: {
-                    ListNote(L.label("sources"))
+                    ListHeader(L.label("sources"))
                 }
             }
         }
@@ -445,9 +451,9 @@ struct FrameworkRow: View {
     var body: some View {
         NavigationLink(value: Nav.framework(framework.id)) {
             HStack(alignment: .top, spacing: 12) {
-                FrameworkTile(framework: framework, base: 30)
+                FrameworkTile(framework: framework)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(keepDesignations(framework.shortName)).font(DS.style(.body)).foregroundStyle(.primary)
+                    Text(keepDesignations(framework.shortName)).font(DS.style(.body)).foregroundStyle(Palette.fg)
                     Text(line).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -464,17 +470,16 @@ struct FrameworkRow: View {
 struct SourceRows: View {
     @Environment(AppModel.self) private var model
     let source: Framework.SourceRecord
-    let tone: Color
 
     var body: some View {
         let L = model.frameworks
         let sep = model.store.label("metaSeparator")
         VStack(alignment: .leading, spacing: 3) {
-            Text(keepWhole(source.title)).font(DS.style(.body)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-            Text(dotted([source.publisher, source.edition, SourceRows.date(source.date, unlessIn: source.edition)].compactMap { $0 }, separator: sep))
-                .font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+            Text(keepWhole(source.title)).font(DS.style(.body)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+            MetaLine(parts: [source.publisher, source.edition, SourceRows.date(source.date, unlessIn: source.edition)].compactMap { $0 }, separator: sep,
+                     font: DS.style(.footnote))
             Text(SourceRows.checked(source.verification, store: model.store, labels: L))
-                .font(DS.style(.footnote)).foregroundStyle(source.verification.status == .conflict ? Palette.bad : Palette.secMaps)
+                .font(DS.style(.footnote)).foregroundStyle(source.verification.status == .conflict ? Palette.bad : Palette.accent)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 2)
@@ -484,10 +489,10 @@ struct SourceRows: View {
         if let url = URL(string: source.url) {
             Button { Reader.open(url) } label: {
                 HStack(spacing: 8) {
-                    Text(L.label("openSource")).font(DS.style(.body)).foregroundStyle(Palette.link)
+                    Text(L.label("openSource")).font(DS.style(.body)).foregroundStyle(Palette.accent)
                     if LinkFormat.isPDF(source.url) { PDFTag() }
                     Spacer()
-                    Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Palette.link).accessibilityHidden(true)
+                    Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Palette.accent).accessibilityHidden(true)
                 }
                 .frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -497,7 +502,7 @@ struct SourceRows: View {
         if let pdf = source.pdf.flatMap(URL.init(string:)) {
             Button { Reader.open(pdf) } label: {
                 HStack(spacing: 8) {
-                    Text(L.label("openPDF")).font(DS.style(.body)).foregroundStyle(Palette.link)
+                    Text(L.label("openPDF")).font(DS.style(.body)).foregroundStyle(Palette.accent)
                     PDFTag()
                     Spacer()
                 }
@@ -551,9 +556,10 @@ struct CompactFrameworkRow: View {
         let days = deadline.flatMap { $0.days(from: today) }
         let showDays = self.days
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous).fill(f.tone).frame(width: 10, height: 10).accessibilityHidden(true)
+            // the framework's own symbol, small, in place of a square of its colour (Round 7)
+            Image(systemName: f.symbol).font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2).frame(width: 18).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(keepDesignations(f.shortName)).font(DS.style(.body).weight(.semibold)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                Text(keepDesignations(f.shortName)).font(DS.style(.body, .semibold)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                 // the size alone: the kind is on the card, and a second fact would wrap the row at this width
                 // in the sidebar the second line is a size larger: the rows are the pane's navigation, and on the iPad's
                 // screen the footnote size is thin enough that the contrast audit misreads it (it measures 7.5:1)
@@ -561,14 +567,14 @@ struct CompactFrameworkRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let days, showDays, !typeSize.isAccessibilitySize {
-                Text(CountdownCard.count(days, labels: L)).font(DS.style(.footnote).weight(.semibold)).foregroundStyle(f.tone)
+                Text(CountdownCard.count(days, labels: L)).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg)
             }
             // never cut short: it keeps its own width, and the name beside it wraps instead
             Text(model.sitsShort(f)).font(DS.eyebrowSmall).foregroundStyle(quiet).fixedSize()
-            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+            Chevron()
         }
         .multilineTextAlignment(.leading)
-        .padding(.horizontal, 14).padding(.vertical, 9)
+        .padding(.horizontal, 16).padding(.vertical, 10)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
@@ -586,9 +592,9 @@ struct FrameworkGroupView: View {
     var body: some View {
         let L = model.frameworks
         if let group = L.group(id) {
-            ListScreen(eyebrow: AppTab.frameworks.title, eyebrowColor: Palette.link, title: group.name, identifier: "group-screen") {
+            ListScreen(eyebrow: AppTab.frameworks.title, title: group.name, identifier: "group-screen") {
                 SwiftUI.Section {
-                    Text(group.line).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                    Text(group.line).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 2)
                 }
                 SwiftUI.Section {

@@ -1,30 +1,20 @@
 import SwiftUI
 
-// The framework navigator's own pieces (Lensatic 2.0, Round 1; the direction called Bearing): a card with a spine in the
-// framework's one colour, its symbol on a tile of that colour, the three card facts, the stack glyph that shows where it
-// sits, and the countdown, drawn as a bearing on the compass. Built on the app's own surfaces, type and card style.
+// The framework navigator's own pieces (Lensatic 2.0, Round 1; the direction called Bearing), on the design pass's one
+// system (Round 7): a framework's symbol on a glyph tile, the three card facts, the stack glyph that shows where it
+// sits, and the countdown, drawn as a bearing on the compass. A framework is told apart by its symbol and its name;
+// its colour from the content is no longer drawn (19 of them down one list read as a rainbow).
 
-/// A framework's symbol on a tile of its colour. The symbol takes the card surface's colour, so it is light on the
-/// light theme's deep tone and dark on the dark theme's bright one.
+/// A framework's symbol on a glyph tile.
 struct FrameworkTile: View {
     let framework: Framework
-    var base: CGFloat = 36
-    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    var base: CGFloat = 32
 
-    var body: some View {
-        let side = base * min(scale, 1.5)
-        Image(systemName: framework.symbol)
-            .font(.system(.subheadline, weight: .semibold))
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .foregroundStyle(Palette.bg2)
-            .frame(width: side, height: side)
-            .background(framework.tone, in: RoundedRectangle(cornerRadius: side * 0.26, style: .continuous))
-            .accessibilityHidden(true)
-    }
+    var body: some View { IconTile(symbol: framework.symbol, base: base) }
 }
 
-/// Where a framework sits, as a glyph: the stack's five layers as bars, top to bottom, with the ones it sits on in its
-/// colour, and the columns beside them (the AI column, and the adversary column for the knowledge bases). The words are
+/// Where a framework sits, as a glyph: the stack's five layers as bars, top to bottom, with the ones it sits on in the
+/// text colour, and the columns beside them (the AI column, and the adversary column for the knowledge bases). The words are
 /// in the card's accessibility label and on the detail screen.
 struct StackGlyph: View {
     @Environment(AppModel.self) private var model
@@ -41,12 +31,12 @@ struct StackGlyph: View {
             VStack(spacing: gap) {
                 ForEach(layers, id: \.id) { layer in
                     RoundedRectangle(cornerRadius: bar / 2, style: .continuous)
-                        .fill(on.contains(layer.id) ? framework.tone : Palette.lineStrong.opacity(0.55))
+                        .fill(on.contains(layer.id) ? Palette.fg : Palette.lineStrong.opacity(0.55))
                         .frame(width: w * 0.72, height: bar)
                 }
             }
             RoundedRectangle(cornerRadius: bar / 2, style: .continuous)
-                .fill(inColumn ? framework.tone : Palette.lineStrong.opacity(0.55))
+                .fill(inColumn ? Palette.fg : Palette.lineStrong.opacity(0.55))
                 .frame(width: bar, height: bar * CGFloat(layers.count) + gap * CGFloat(max(layers.count - 1, 0)))
         }
         .accessibilityHidden(true)
@@ -82,12 +72,11 @@ extension AppModel {
     }
 }
 
-/// The countdown as a bearing: the days left on a compass dial whose arc runs down as the day comes, beside what is
-/// due, who it binds and the date. On Home, on a framework's screen and, in its one-line form, on a card.
+/// The countdown as a bearing: the days left on a compass dial whose arc, in the accent, runs down as the day comes.
+/// On Home, on a framework's screen and, in its one-line form, on a card.
 struct CountdownDial: View {
     let days: Int
-    let tone: Color
-    var base: CGFloat = 68
+    var base: CGFloat = 60
     @ScaledMetric(relativeTo: .title2) private var scale: CGFloat = 1
 
     /// The arc shows the share of the last two years still to run: full at 730 days or more, empty on the day.
@@ -98,7 +87,7 @@ struct CountdownDial: View {
         ZStack {
             Circle().stroke(Palette.line, lineWidth: line)
             Circle().trim(from: 0, to: CountdownDial.share(days))
-                .stroke(tone, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .stroke(Palette.accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             // the compass's north and south ticks; east and west are left clear for the number
             ForEach(0..<2, id: \.self) { i in
@@ -113,66 +102,38 @@ struct CountdownDial: View {
     }
 }
 
-/// The countdown card: the dial, then what is due, who it binds and the day. One control when it opens something. On a
-/// phone's Home it is one compact row (Round 2, ruling 7), so the three doors under it stay on the first screen: a small
-/// dial, what is due, and the count, the day and who it binds on one line.
+/// The countdown card (Round 7: a secondary card in the one anatomy): the dial where a glyph tile would be, what is due
+/// as the title, and the count, the day and who it binds as the subtitle, on one line where they fit and otherwise
+/// broken between parts with no dot at the start of a line. Who it binds is never dropped, since without it a stranger
+/// cannot tell whose deadline this is (Round 3, the fresh-eyes review, P1-1). At the accessibility sizes the dial sits
+/// above the words. One control when it opens something.
 struct CountdownCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     let deadline: DatedDeadline
     let days: Int
-    let tone: Color
-    var eyebrow: String?
     var chevron = false
     /// Fills the height it is given (beside a taller card on the iPad).
     var tall = false
-    /// The card's corner: a card in a system list's row takes the list's own (LxCard.inList).
-    var radius: CGFloat = 18
-    /// One row: Home on a phone at the standard text sizes.
+    /// Home on a phone: a smaller dial and a tighter card, so the secondary cards share the first screen.
     var compact = false
 
     var body: some View {
         let L = model.frameworks
         let stacked = typeSize.isAccessibilitySize
-        let sep = model.store.label("metaSeparator")
-        Group {
-            if compact, !stacked {
-                HStack(alignment: .center, spacing: 12) {
-                    CountdownDial(days: days, tone: tone, base: 46)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(deadline.label).font(DS.style(.headline)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.85)
-                        // the count, the day and who it binds: on one line where they fit, else on two, each part whole.
-                        // Round 3 (the fresh-eyes review, P1-1): who it binds is never dropped, since without it a
-                        // stranger cannot tell whose deadline this is
-                        Text(dotted([CountdownCard.count(days, labels: L), unbroken(Rules.formatDate(deadline.date)), unbroken(deadline.binds)], separator: sep))
-                            .font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if chevron {
-                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
-                    }
-                }
-                .lxCard(radius: radius, tint: tone, vertical: 10)
-            } else {
-                (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 14))) {
-                    CountdownDial(days: days, tone: tone)
-                    VStack(alignment: .leading, spacing: 2) {
-                        // the count again in words beside the dial, then what is due as a line of its own
-                        Eyebrow(text: dotted([eyebrow, CountdownCard.count(days, labels: L)].compactMap { $0 }, separator: sep), color: tone, small: true)
-                        Text(deadline.label).font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-                        Text(dotted([unbroken(Rules.formatDate(deadline.date)), deadline.binds], separator: sep))
-                            .font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .multilineTextAlignment(.leading)
-                    if chevron, !stacked {
-                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
-                    }
-                }
-                .frame(maxHeight: tall ? .infinity : nil, alignment: .leading)
-                .lxCard(radius: radius, tint: tone)
+        (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
+            CountdownDial(days: days, base: compact ? 48 : 60)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(deadline.label).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                MetaLine(parts: [CountdownCard.count(days, labels: L), Rules.formatDate(deadline.date), deadline.binds],
+                         separator: model.store.label("metaSeparator"))
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.leading)
+            if chevron, !stacked { Chevron() }
         }
+        .frame(maxHeight: tall ? .infinity : nil, alignment: .leading)
+        .lxCard(vertical: compact ? 12 : 16)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(CountdownCard.spoken(deadline, days: days, labels: L))
     }
@@ -187,24 +148,23 @@ struct CountdownCard: View {
     }
 }
 
-/// The countdown in one line, for a card: a small clock and "320 days to Target Level".
+/// The countdown in one line, for a card: a small clock in the accent and "320 days · Target Level".
 struct CountdownChip: View {
     @Environment(AppModel.self) private var model
     let deadline: DatedDeadline
     let days: Int
-    let tone: Color
 
     var body: some View {
         let L = model.frameworks
         HStack(spacing: 6) {
-            Image(systemName: "timer").font(DS.style(.footnote).weight(.semibold)).foregroundStyle(tone).accessibilityHidden(true)
-            Text(dotted([CountdownCard.count(days, labels: L), deadline.short], separator: model.store.label("metaSeparator")))
-                .font(DS.style(.footnote).weight(.semibold)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            Image(systemName: "timer").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent).accessibilityHidden(true)
+            MetaLine(parts: [CountdownCard.count(days, labels: L), deadline.short], separator: model.store.label("metaSeparator"),
+                     font: DS.style(.footnote, .semibold), color: Palette.fg)
         }
     }
 }
 
-/// A framework as a card: the spine and tile in its colour, its short name and kind, what it is for, and the three
+/// A framework as a card (a secondary card): its glyph tile, its short name and kind, what it is for, and the three
 /// facts, who it binds, how it is verified and how big it is, with the stack glyph at the corner and the countdown where
 /// it has a dated deadline. One control; VoiceOver reads it as one sentence in that order.
 struct FrameworkCard: View {
@@ -218,46 +178,39 @@ struct FrameworkCard: View {
         let deadline = L.upcoming(f, store: model.store, today: today)
         let days = deadline.flatMap { $0.days(from: today) }
         let big = typeSize.isAccessibilitySize
-        HStack(alignment: .top, spacing: 0) {
-            // the spine: the framework's colour down the card's leading edge
-            Rectangle().fill(f.tone).frame(width: 6).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 12) {
-                    FrameworkTile(framework: f)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(keepDesignations(f.shortName)).font(DS.cardShort).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-                        Eyebrow(text: f.kind, color: f.tone, small: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if !big {
-                        VStack(alignment: .trailing, spacing: 3) {
-                            StackGlyph(framework: f)
-                            Text(model.sitsShort(f)).font(DS.eyebrowSmall).foregroundStyle(Palette.fg2).lineLimit(1)
-                        }
-                    }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                FrameworkTile(framework: f)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(keepDesignations(f.shortName)).font(DS.cardShort).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                    Eyebrow(text: f.kind, small: true)
                 }
-                Text(f.purpose).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-                (big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(alignment: .top, spacing: 8))) {
-                    fact(L.label("binds"), f.binds.short)
-                    fact(L.label("verified"), f.verifiedBy.short)
-                    fact(L.label("size"), FrameworkCard.sizeShort(f))
-                }
-                if big {
-                    HStack(spacing: 8) {
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !big {
+                    VStack(alignment: .trailing, spacing: 4) {
                         StackGlyph(framework: f)
-                        Text(model.sitsLabel(f)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+                        Text(model.sitsShort(f)).font(DS.eyebrowSmall).foregroundStyle(Palette.fg2).lineLimit(1)
                     }
                 }
-                if let deadline, let days { CountdownChip(deadline: deadline, days: days, tone: f.tone) }
             }
-            .padding(.leading, 12).padding(.trailing, 14).padding(.vertical, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(f.purpose).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+            // the three facts: side by side where each fits on one line, wrapping whole onto a second row where they do
+            // not (Round 7: "106 Subcategories" broke in two in a third of the card)
+            FlowLayout(spacing: 20, lineSpacing: 8) {
+                fact(L.label("binds"), f.binds.short)
+                fact(L.label("verified"), f.verifiedBy.short)
+                fact(L.label("size"), FrameworkCard.sizeShort(f))
+            }
+            if big {
+                HStack(spacing: 8) {
+                    StackGlyph(framework: f)
+                    Text(model.sitsLabel(f)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let deadline, let days { CountdownChip(deadline: deadline, days: days) }
         }
         .multilineTextAlignment(.leading)
-        .background(Palette.bg2)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
-        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .lxCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(FrameworkCard.spoken(f, model: model, deadline: deadline, days: days))
         .accessibilityAddTraits(.isButton)
@@ -266,9 +219,8 @@ struct FrameworkCard: View {
     private func fact(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label.uppercased()).font(DS.factLabel).foregroundStyle(Palette.fg2)
-            Text(value).font(DS.style(.footnote).weight(.semibold)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            Text(value).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The card's size fact: the last and largest count ("106 Subcategories").
@@ -301,25 +253,25 @@ extension Rules {
 }
 
 extension DS {
-    /// A framework card's short name: the designation, large enough to scan a list by.
+    /// A framework card's short name: the designation, large enough to scan a list by (Title 3).
     static let cardShort = font(Typo.sansBold, 20, .title3)
+    /// An identifier as its publisher prints it (the largest mono label).
     static let nodeId = font(Typo.monoMedium, 13, .footnote)
-    /// A card fact's small caps label: semibold, so its thin strokes keep their contrast at 11 points.
-    static let factLabel = font(Typo.sansSemi, 11, .caption)
+    /// A card fact's small caps label.
+    static let factLabel = font(Typo.monoMedium, 11, .caption)
     /// The number in the countdown dial.
-    static let dial = font(Typo.sansBold, 21, .title3)
+    static let dial = font(Typo.sansBold, 20, .title3)
 }
 
-/// A node's identifier as the publisher prints it, in mono on a chip of the framework's colour.
+/// A node's identifier as the publisher prints it, in mono on an inset chip.
 struct NodeBadge: View {
     let id: String
-    let tone: Color
 
     var body: some View {
-        Text(id).font(DS.nodeId).foregroundStyle(tone)
+        Text(id).font(DS.nodeId).foregroundStyle(Palette.fg)
             .padding(.horizontal, 7).padding(.vertical, 3)
-            .background(tone.opacity(0.1), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(tone.opacity(0.35), lineWidth: 1))
+            .background(Palette.bg3, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
             .fixedSize()
     }
 }

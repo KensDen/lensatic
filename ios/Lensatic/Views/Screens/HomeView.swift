@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// Home (build 6, Ken's pick of 10 November 2026; option A of the playbook-forward mock-ups): the first tab and where the
-/// app opens, on first launch and after. The compass tile, the LENSATIC eyebrow and the content's tagline; then the three
-/// doors in the website hub's order, Framework Maps, Field Guide and the playbook, each with its section colour, icon tile,
-/// eyebrow, title, the hub's own line on what it is for and a live status line; then what the Library tab held: Saved,
-/// Reference and About. A system inset-grouped list on the app's own surfaces, with the doors as its hero cards (section
-/// 7 of the content release: lxCard, icon tiles, Dynamic Type). On the iPad the doors sit side by side. Every count is
-/// computed: the steps done on the reader's trailhead, the guide's week, the plays read, the terms and verified sources.
+/// Home (build 6, Ken's pick of 10 November 2026; redrawn in Round 7, the design pass): the first tab and where the app
+/// opens, on first launch and after. A small masthead (the compass tile, the LENSATIC label and the content's tagline),
+/// then the one hero, the lead story with its two plays, then four secondary cards in one anatomy (a glyph, a title, a
+/// subtitle, a chevron): the countdown, Frameworks, My Path and the field guide. On a 390-point phone at the default
+/// text size all of that is on the first screen and ends above the tab bar. Then what the Library tab held, under mono
+/// section labels: Saved, Reference and About; and a foot that ends the page. A system inset-grouped list on the app's
+/// own surfaces. On the iPad the cards sit side by side. Every count is computed: the steps done on the reader's
+/// trailhead, the guide's week, the plays read, the terms and verified sources.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -17,32 +18,33 @@ struct HomeView: View {
     /// id in playbook/app/plays.json. Since Lensatic 2.0, Round 3, Home's lead story names the plays to start with
     /// (content/frameworks/play-links.json), and this one is the first of them; a unit test holds the two together.
     static let startPlay = "insiders"
+    /// A card's row in the list: no row chrome, and 12 points between one card and the next.
+    private static let cardInsets = EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0)
 
     var body: some View {
         let saved = model.progress.saved.filter { model.describe($0) != nil }
         List {
             Group {
                 SwiftUI.Section {
-                    header
-                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 2, trailing: 20))
+                    masthead
+                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 8, trailing: 0))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     // Lensatic 2.0, Round 3: the lead story, agents as the new insiders, with its plays to start with. It
-                    // is the way into the plays, so the third door is this card
+                    // is the way into the plays, and (Round 7) the screen's one hero
                     if let story = model.frameworks.playLinks?.story {
                         HomeStory(story: story, wide: sizeClass == .regular && !typeSize.isAccessibilitySize)
-                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                            .listRowInsets(HomeView.cardInsets)
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
-                    // Lensatic 2.0: the zero trust countdown and the way into the frameworks; the other doors follow
+                    // the secondary cards: the zero trust countdown and the way into the frameworks, then the doors
                     lead
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .listRowInsets(HomeView.cardInsets)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     doors
-                        // the doors' edges line up with the sections' below
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .listRowInsets(HomeView.cardInsets)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
@@ -57,13 +59,13 @@ struct HomeView: View {
                         ForEach(HomeView.byType(Array(saved.prefix(HomeView.savedShown))), id: \.key) { item in SavedListRow(item: item) }
                         if saved.count > HomeView.savedShown {
                             NavigationLink(value: Nav.saved) {
-                                Text("All \(saved.count) Saved").font(DS.style(.body))
+                                Text("All \(saved.count) Saved").font(DS.style(.body)).foregroundStyle(Palette.accent)
                             }
                             .accessibilityIdentifier("home-all-saved")
                         }
                     }
                 } header: {
-                    ListNote("Saved")
+                    ListHeader("Saved")
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("home-saved")
@@ -79,15 +81,14 @@ struct HomeView: View {
                                  nav: .changes, id: "home-changes")
                     widgetDeadlineRow
                 } header: {
-                    ListNote("Reference")
+                    ListHeader("Reference")
                 }
                 // About, visible (Ken's ruling, 10 November 2026): the story of the name and the About screen, each a row
                 SwiftUI.Section {
                     Button { showStory = true } label: {
                         HStack(spacing: 8) {
                             TileRow(icon: RowIcon.story, title: model.store.label("whyName"))
-                            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
+                            Chevron()
                         }
                         .contentShape(Rectangle())
                     }
@@ -99,20 +100,34 @@ struct HomeView: View {
                     }
                     .accessibilityIdentifier("home-about")
                 } header: {
-                    ListNote(model.library.site.aboutLabel)
+                    ListHeader(model.library.site.aboutLabel)
+                }
+                // the foot (Round 7): the page ends on the compass, clear of the tab bar, so its last row never reads
+                // as cut off
+                SwiftUI.Section {
+                    VStack(spacing: 6) {
+                        Icon(.compass, size: 22, color: Palette.lineStrong, lineWidth: 1.8)
+                        Eyebrow(text: model.store.content.meta.name, small: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4).padding(.bottom, 12)
+                    .accessibilityHidden(true)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                 }
             }
             .lxRows()
         }
         .listStyle(.insetGrouped)
         .lxListSurface()
-        // the header starts close under the status bar, so the three doors fit a 390 x 844 phone with no scroll
+        // the masthead starts close under the status bar, so the hero and the four cards fit a 390 x 844 phone with no scroll
         .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)
         .hardTopEdge()
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("home")
-        .sheet(isPresented: $showStory) { StorySheet().environment(model).tint(Palette.link) }
+        .sheet(isPresented: $showStory) { StorySheet().environment(model).tint(Palette.accent) }
         #if DEBUG
         .debugScrollTo()
         // -LensaticStory opens the story of the name at launch, for the tests and screenshots
@@ -131,47 +146,49 @@ struct HomeView: View {
             Button(L.label("widgetAutomatic")) { model.progress.setWidgetDeadline(nil) }
             ForEach(choices) { c in Button(c.title) { model.progress.setWidgetDeadline(c.id) } }
         } label: {
-            TileRow(icon: ("timer", .teal), title: L.label("widgetDeadline"), subtitle: picked == nil ? L.label("widgetAutomaticLine") : nil,
+            TileRow(icon: RowIcon.widget, title: L.label("widgetDeadline"), subtitle: picked == nil ? L.label("widgetAutomaticLine") : nil,
                     value: picked?.label ?? L.label("widgetAutomatic"))
                 .contentShape(Rectangle())
         }
         .accessibilityIdentifier("home-widget-deadline")
     }
 
-    /// The compass tile (its tap opens the story of the name, as on the trailhead question) and the LENSATIC eyebrow, then
-    /// the content's tagline.
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                Button { showStory = true } label: { MarkTile(side: 44) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Why Lensatic")
-                    .accessibilityHint("Opens the story of the name")
-                    .accessibilityIdentifier("home-story")
-                Eyebrow(text: model.store.content.meta.name)
+    /// The masthead (Round 7): the compass tile (its tap opens the story of the name, as on the trailhead question), the
+    /// LENSATIC label in the accent and the content's tagline as a subtitle beside it. Small on purpose: the lead
+    /// story below is the screen's one hero, and nothing above it competes with its title.
+    private var masthead: some View {
+        let big = typeSize.isAccessibilitySize
+        return (big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
+            Button { showStory = true } label: { MarkTile(side: 44) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Why Lensatic")
+                .accessibilityHint("Opens the story of the name")
+                .accessibilityIdentifier("home-story")
+            VStack(alignment: .leading, spacing: 2) {
+                Eyebrow(text: model.store.content.meta.name, color: Palette.accent)
+                Text(noOrphan(model.store.content.meta.tagline)).font(DS.style(.subheadline)).foregroundStyle(Palette.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(model.store.content.meta.tagline)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("home-tagline")
             }
-            // at the accessibility sizes the tagline takes the row title's size, so the doors start on the first screen
-            Text(model.store.content.meta.tagline).font(typeSize.isAccessibilitySize ? DS.rowTitle : DS.sheetTitle).foregroundStyle(Palette.fg)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("home-tagline")
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    /// Lensatic 2.0, above the doors: the countdown to the next dated zero trust deadline, as a bearing on the compass,
-    /// which opens the framework that sets it; and the frameworks card. Side by side on the iPad, with the card's three
-    /// ways in (Browse, Compare and the self-checks). On a phone both are compact, one under the other, so that all three
-    /// doors are on the first screen of the smallest current iPhone at the default text size (Ken's ruling 7, 14 November
-    /// 2026): the countdown is one row, and the frameworks card is its name and the row of frameworks to open; Compare
-    /// and the self-checks are one tap on, in the Frameworks tab.
+    /// The countdown to the next dated zero trust deadline, as a bearing on the compass, which opens the framework
+    /// that sets it; and the frameworks card. Side by side on the iPad, with the card's three ways in (Browse, Compare
+    /// and the self-checks). On a phone both are compact, one under the other (Ken's ruling 7, 14 November 2026: the
+    /// doors share the first screen of the smallest current iPhone at the default text size): the frameworks card is
+    /// its name and the row of frameworks to open; Compare and the self-checks are one tap on, in the Frameworks tab.
     @ViewBuilder private var lead: some View {
         let L = model.frameworks
         let wide = sizeClass == .regular && !typeSize.isAccessibilitySize
         let today = Date()
-        (wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 8))) {
+        (wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))) {
             if let d = model.homeCountdown(today: today), let days = d.days(from: today), let f = L.byId[d.frameworkId] {
                 Button { model.show(.framework(f.id)) } label: {
-                    CountdownCard(deadline: d, days: days, tone: f.tone, eyebrow: L.label("countdown"), chevron: true, tall: wide, compact: !wide)
+                    CountdownCard(deadline: d, days: days, chevron: true, tall: wide, compact: !wide)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(L.label("countdownHint"))
@@ -182,34 +199,32 @@ struct HomeView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The three doors, in the hub's order (Ken's ruling): stacked on a phone, side by side on the iPad.
+    /// My Path and the field guide, in the hub's order (Ken's ruling): stacked on a phone, side by side on the iPad.
+    /// Each is a secondary card: its glyph, its name, and its live status as the subtitle.
     @ViewBuilder private var doors: some View {
         let site = model.library.site
         let wide = sizeClass == .regular && !typeSize.isAccessibilitySize
-        let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 10))
+        let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
         layout {
-            // the door, the trailhead question and the tab are one thing with one name, My Path (Lensatic 2.0, Round 4)
-            HomeDoor(symbol: RowIcon.maps.0, tile: RowIcon.maps.1, tint: Palette.secMaps, eyebrow: AppTab.path.title,
-                     title: model.store.label("homeMapsTitle"), line: site.section("maps")?.line ?? "",
-                     status: model.pathStatus ?? [model.store.label("homePickTrailhead")], tall: wide, identifier: "home-door-maps") {
+            // the door, the trailhead question and the tab are one thing with one name, My Path (Lensatic 2.0, Round 4).
+            // With a trailhead picked the card is titled by it, as the field guide's is by its route, and My Path
+            // leads the status line, so the status stays on one line beside the trailhead's long name (Round 7)
+            let path = model.pathStatus
+            HomeDoor(symbol: RowIcon.maps, title: path?.first ?? AppTab.path.title, line: model.store.label("homeMapsTitle"),
+                     status: path.map { [AppTab.path.title] + $0.dropFirst() } ?? [model.store.label("homePickTrailhead")],
+                     tall: wide, identifier: "home-door-maps") {
                 model.openMaps()
             }
-            HomeDoor(symbol: RowIcon.guide.0, tile: RowIcon.guide.1, tint: Palette.secGuides, eyebrow: model.store.label("homeFieldGuide"),
-                     title: site.guideTitle, line: site.section("guides")?.line ?? "", status: [model.guideStatus.line], tall: wide,
-                     identifier: "home-door-guide") {
+            HomeDoor(symbol: RowIcon.guide, title: site.guideTitle, line: site.section("guides")?.line,
+                     status: [model.store.label("homeFieldGuide"), model.guideStatus.line], tall: wide, identifier: "home-door-guide") {
                 model.push(.guide)
             }
             // the plays' door is the lead story above; without a story in the content it stands here, as in build 6
             if model.frameworks.playLinks?.story == nil {
-            HomeDoor(symbol: RowIcon.playbook.0, tile: RowIcon.playbook.1, tint: Palette.secPurple, eyebrow: site.playsName,
-                     // the hub's line opens with the title this door already carries, so the app has its own (ui.labels)
-                     title: site.playsTitle, line: model.store.label("homePlaysLine"), status: [model.playsStatus.line], tall: wide,
-                     start: model.library.play(HomeView.startPlay).map { play in
-                         (model.store.label("homeStartHere").replacingOccurrences(of: "{play}", with: play.name), { model.push(.play(play.id)) })
-                     },
-                     identifier: "home-door-playbook") {
-                model.push(.plays)
-            }
+                HomeDoor(symbol: RowIcon.playbook, title: site.playsTitle, line: model.store.label("homePlaysLine"),
+                         status: [site.playsName, model.playsStatus.line], tall: wide, identifier: "home-door-playbook") {
+                    model.push(.plays)
+                }
             }
         }
         // side by side, the doors share one height
@@ -225,131 +240,86 @@ struct HomeView: View {
     }
 }
 
-/// One of Home's three doors (build 6): a hero card in a light wash of its section's tint, with an icon tile, the section's mono caps
-/// eyebrow, the title, one line on what the section is for and a live status line. The whole card opens the section; the
-/// playbook's also carries a second control, the play to start with, so it never reads as last place.
+/// One of Home's doors (Round 7: a secondary card in the one anatomy): a glyph tile, the door's name as the title, its
+/// live status as the subtitle, and a chevron. The whole card opens the section. Side by side on the iPad the tile sits
+/// above the words with one line on what the section is for, and every door is the height of the tallest; at the
+/// accessibility sizes the tile sits above the words too, which keep the card's width.
 struct HomeDoor: View {
     let symbol: String
-    let tile: Color
-    let tint: Color
-    let eyebrow: String
     let title: String
-    let line: String
-    /// The status line's parts: on one line with the content's dot between them where they fit, else one to a line.
+    /// What the section is for, shown where there is room for it (the iPad).
+    var line: String?
+    /// The status line's parts: on one line with the content's dot between them where they fit, else broken between parts.
     let status: [String]
-    /// The iPad's side-by-side doors: the tile above the words, and every door the height of the tallest.
     var tall = false
-    var start: (label: String, open: () -> Void)?
     let identifier: String
     let open: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        // at the accessibility sizes, and side by side on the iPad, the tile sits above the words, which keep the width
         let stacked = tall || typeSize.isAccessibilitySize
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: open) {
-                (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))) {
-                    if stacked {
-                        // the tile above the words, with the chevron at the card's far corner, so the card reads as a way in
-                        HStack(alignment: .top) {
-                            IconTile(symbol: symbol, tint: tile)
-                            Spacer()
-                            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
-                        }
-                    } else {
-                        IconTile(symbol: symbol, tint: tile)
+        Button(action: open) {
+            (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
+                if stacked {
+                    HStack(alignment: .top) {
+                        IconTile(symbol: symbol)
+                        Spacer()
+                        Chevron()
                     }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Eyebrow(text: eyebrow, color: tint, small: true)
-                        Text(title).font(DS.style(.headline)).foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        // Lensatic 2.0: on a phone the door keeps its name and its live status; the line on what the
-                        // section is for shows where there is room for it, side by side on the iPad
-                        if tall {
-                            Text(line).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        ViewThatFits(in: .horizontal) {
-                            Text(status.joined(separator: model.store.label("metaSeparator"))).lineLimit(1)
-                            VStack(alignment: .leading, spacing: 1) {
-                                ForEach(status, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
-                            }
-                        }
-                        .font(DS.style(.footnote).weight(.semibold)).foregroundStyle(.primary)
-                        .padding(.top, 3)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(status.joined(separator: ", "))
+                } else {
+                    IconTile(symbol: symbol)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                    if tall, let line {
+                        Text(line).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+                            .padding(.bottom, 4)
+                    }
+                    MetaLine(parts: status, separator: model.store.label("metaSeparator"))
                         .accessibilityIdentifier("\(identifier)-status")
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .multilineTextAlignment(.leading)
-                    if !stacked {
-                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                            .padding(.top, 8).accessibilityHidden(true)
-                    }
                 }
-                .frame(maxHeight: tall ? .infinity : nil, alignment: .topLeading)
-                .contentShape(Rectangle())
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
+                if !stacked { Chevron() }
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier(identifier)
-            if let start {
-                Divider().overlay(Palette.line).padding(.top, 10)
-                Button(action: start.open) {
-                    HStack(spacing: 8) {
-                        Text(start.label).font(DS.style(.subheadline).weight(.semibold)).foregroundStyle(Palette.link)
-                            .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                // the row's 44 points reach into the card's own bottom padding, so the card ends close under its words
-                .padding(.bottom, -10)
-                .accessibilityIdentifier("\(identifier)-start")
-            }
+            .frame(maxHeight: tall ? .infinity : nil, alignment: .topLeading)
+            .lxCard(vertical: tall || typeSize.isAccessibilitySize ? 16 : 12)
         }
-        // the doors' row is inset 4 points from the list row's edge
-        .lxCard(radius: LxCard.inList(18, inset: 4), tint: tint)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(identifier)
     }
 }
 
-/// Home's frameworks card (Lensatic 2.0): how many frameworks the navigator holds, in one line, and the three things a
-/// first-time reader can do with them at once, each a control of its own: Browse, Compare and Check Yourself.
+/// Home's frameworks card (Lensatic 2.0; Round 7: a secondary card): how many frameworks the navigator holds and what
+/// to do with them, then the frameworks a first-time reader is most likely to be looking for, each one tap from Home,
+/// in a row that scrolls sideways to the card's edge under a fade, so a chip cut by the edge reads as more to come.
+/// Where there is room (the iPad, the accessibility sizes) the card also carries Browse, Compare and the self-checks.
 struct HomeFrameworks: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     var tall = false
-    /// A phone at the standard text sizes: the card's name and the row of frameworks, without the line and the buttons.
+    /// A phone at the standard text sizes: the card's name and the row of frameworks, without the buttons.
     var compact = false
 
     var body: some View {
         let L = model.frameworks
-        VStack(alignment: .leading, spacing: 10) {
+        let big = typeSize.isAccessibilitySize
+        VStack(alignment: .leading, spacing: 12) {
             Button { model.showFrameworks(.browse) } label: {
-                HStack(alignment: .top, spacing: 12) {
-                    IconTile(symbol: "square.stack.3d.up.fill", tint: .indigo)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Eyebrow(text: AppTab.frameworks.title, color: Palette.link, small: true)
+                (big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
+                    IconTile(symbol: RowIcon.frameworks)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(L.label("homeFrameworksTitle").replacingOccurrences(of: "{count}", with: "\(L.frameworks.count)"))
-                            .font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-                        if !compact {
-                            Text(L.label("homeFrameworksLine")).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                            .font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                        Text(L.label("homeFrameworksLine")).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                        .padding(.top, 8).accessibilityHidden(true)
+                    if !big { Chevron() }
                 }
                 .contentShape(Rectangle())
             }
@@ -357,39 +327,9 @@ struct HomeFrameworks: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("home-frameworks")
-            // the frameworks a first-time reader is most likely to be looking for, each one tap from Home: a row that
-            // scrolls sideways, in each framework's own color
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(L.catalog.featured.compactMap { L.byId[$0] }) { f in
-                        Button { model.show(.framework(f.id)) } label: {
-                            HStack(spacing: 6) {
-                                Circle().fill(f.tone).frame(width: 8, height: 8).accessibilityHidden(true)
-                                // Round 4: a chip may carry one short line from the content (FedRAMP rebuilt in 2026, how
-                                // ISO/IEC 27001 meets CSF 2.0), for the readers who came for that framework
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(keepDesignations(f.shortName)).font(DS.style(.subheadline).weight(.semibold)).foregroundStyle(.primary)
-                                    if let line = L.catalog.labels["featuredLine.\(f.id)"] {
-                                        Text(keepDesignations(line)).font(DS.style(.caption)).foregroundStyle(Palette.fg2)
-                                            .accessibilityIdentifier("home-framework-line-\(f.id)")
-                                    }
-                                }
-                            }
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 44)
-                            .background(Palette.bg2, in: Capsule())
-                            .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
-                            .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint(f.kind)
-                        .accessibilityIdentifier("home-framework-\(f.id)")
-                    }
-                }
-            }
-            .accessibilityIdentifier("home-featured")
+            featured
             if !compact {
-                (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+                (big ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
                     action(L.label("browse"), "home-frameworks-browse") { model.showFrameworks(.browse) }
                     action(L.label("compare"), "home-frameworks-compare") { model.showFrameworks(.compare) }
                     if !L.checks.isEmpty {
@@ -400,17 +340,48 @@ struct HomeFrameworks: View {
             if tall { Spacer(minLength: 0) }
         }
         .frame(maxHeight: tall ? .infinity : nil, alignment: .topLeading)
-        .lxCard(radius: LxCard.inList(18, inset: 4), tint: Palette.link, vertical: compact ? 12 : 16)
+        .lxCard(vertical: compact ? 12 : 16)
     }
 
+    /// The featured frameworks as chips. The row runs past the card's own inset to its edges, and its last 28 points
+    /// fade out: a chip the edge cuts is plainly one of more, and the row scrolls to it.
+    private var featured: some View {
+        let L = model.frameworks
+        return ChipRow {
+            ForEach(L.catalog.featured.compactMap { L.byId[$0] }) { f in
+                Button { model.show(.framework(f.id)) } label: {
+                    // Round 4: a chip may carry one short line from the content (FedRAMP rebuilt in 2026, how
+                    // ISO/IEC 27001 meets CSF 2.0), for the readers who came for that framework
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(keepDesignations(f.shortName)).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.fg)
+                        if let line = L.catalog.labels["featuredLine.\(f.id)"] {
+                            Text(keepDesignations(line)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                                .accessibilityIdentifier("home-framework-line-\(f.id)")
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(Palette.bg3, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(f.kind)
+                .accessibilityIdentifier("home-framework-\(f.id)")
+            }
+        }
+        .accessibilityIdentifier("home-featured")
+    }
+
+    /// A quiet button: the accent's words on the inset surface.
     private func action(_ title: String, _ id: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Text(title).font(DS.style(.subheadline).weight(.semibold)).foregroundStyle(Palette.link)
+            Text(title).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.accent)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(Palette.bg2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.link.opacity(0.45), lineWidth: 1))
+                .background(Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -436,9 +407,7 @@ struct NoTrailheadView: View {
                         .buttonStyle(PrimaryButtonStyle())
                         .accessibilityIdentifier("path-choose")
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .card(radius: 16)
+                .lxCard(hero: true)
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)

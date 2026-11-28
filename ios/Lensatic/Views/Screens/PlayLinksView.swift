@@ -64,12 +64,12 @@ struct PlayLinkCard: View {
         let count = L.countLine(link)
         VStack(alignment: .leading, spacing: 0) {
             Button { if link.nodeIds.isEmpty { model.push(.framework(f.id)) } else { toggle() } } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .center, spacing: 10) {
-                        FrameworkTile(framework: f, base: 30)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .center, spacing: 12) {
+                        FrameworkTile(framework: f)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(keepDesignations(f.shortName)).font(DS.stepStrong).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
-                            Eyebrow(text: count ?? f.kind, color: f.tone, small: true)
+                            Text(keepDesignations(f.shortName)).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                            Eyebrow(text: count ?? f.kind, small: true)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: link.nodeIds.isEmpty ? "chevron.forward" : "chevron.down")
@@ -81,7 +81,7 @@ struct PlayLinkCard: View {
                         .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(12)
+                .padding(16)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
@@ -94,18 +94,18 @@ struct PlayLinkCard: View {
             .accessibilityIdentifier("play-link-\(f.id)")
             if isOpen {
                 ForEach(link.nodeIds.compactMap { graph.node($0) }) { node in
-                    Divider().overlay(Palette.line).padding(.leading, 12)
+                    Divider().overlay(Palette.line).padding(.leading, 16)
                     Button { model.push(.node(f.id, node.id)) } label: {
                         (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))) {
-                            if graph.identified(node) { NodeBadge(id: node.id, tone: f.tone) }
+                            if graph.identified(node) { NodeBadge(id: node.id) }
                             Text(graph.line(node)).font(DS.step).foregroundStyle(Palette.fg)
                                 .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
                             if !typeSize.isAccessibilitySize {
-                                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                                Chevron()
                             }
                         }
-                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .padding(.horizontal, 16).padding(.vertical, 8)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
@@ -115,11 +115,11 @@ struct PlayLinkCard: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("play-link-\(f.id)-\(node.id)")
                 }
-                Divider().overlay(Palette.line).padding(.leading, 12)
+                Divider().overlay(Palette.line).padding(.leading, 16)
                 Button { model.push(.framework(f.id)) } label: {
-                    Text("\(L.label("openIt")): \(f.shortName)").font(DS.link).foregroundStyle(Palette.link)
+                    Text("\(L.label("openIt")): \(f.shortName)").font(DS.link).foregroundStyle(Palette.accent)
                         .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 16)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -128,7 +128,7 @@ struct PlayLinkCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: 12)
+        .card()
     }
 }
 
@@ -142,10 +142,10 @@ struct PlaysOnFrameworkView: View {
         let L = model.frameworks, lib = model.library
         if let f = L.byId[frameworkId] {
             let touching = L.plays(touching: frameworkId)
-            ListScreen(eyebrow: f.shortName, eyebrowColor: f.tone, title: L.label("playsOn"), identifier: "plays-on-screen") {
+            ListScreen(eyebrow: f.shortName, title: L.label("playsOn"), identifier: "plays-on-screen") {
                 SwiftUI.Section {
                     Text(PlaysOnFrameworkView.countLine(touching.count, of: lib.plays.plays.count, labels: L))
-                        .font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                        .font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 2)
                         .accessibilityIdentifier("plays-on-count")
                 } footer: {
@@ -159,7 +159,7 @@ struct PlaysOnFrameworkView: View {
                                 if let play = lib.play(row.playId) { PlayLinkRow(play: play, line: row.link.line, count: L.countLine(row.link)) }
                             }
                         } header: {
-                            ListNote(group.label)
+                            ListHeader(group.label)
                         }
                     }
                 }
@@ -182,10 +182,10 @@ struct PlayLinkRow: View {
     var body: some View {
         NavigationLink(value: Nav.play(play.id)) {
             HStack(alignment: .top, spacing: 12) {
-                IconTile(symbol: RowIcon.playbook.0, tint: RowIcon.playbook.1)
+                IconTile(symbol: RowIcon.playbook)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(noOrphan(keepWhole(play.name))).font(DS.style(.body)).foregroundStyle(.primary)
-                    if let count { Text(count).font(DS.style(.footnote).weight(.semibold)).foregroundStyle(Palette.secPurple) }
+                    Text(noOrphan(keepWhole(play.name))).font(DS.style(.body)).foregroundStyle(Palette.fg)
+                    if let count { Text(count).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg) }
                     if let line { Text(line).font(DS.style(.footnote)).foregroundStyle(Palette.fg2) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -198,16 +198,18 @@ struct PlayLinkRow: View {
     }
 }
 
-/// Home's lead story (Lensatic 2.0, Round 3): agents as the new insiders. The story's title and line from the content,
-/// then the plays to start with, each a control of its own. The card is the way into the plays, so it carries what that
-/// door carried: the section's name, the count of plays read, and the way to all of them. On a phone it is compact, so
-/// the story, the countdown, the frameworks and the other two doors share the first screen.
+/// Home's lead story (Lensatic 2.0, Round 3; Round 7: the screen's one hero): agents as the new insiders. The mono
+/// label in the accent, the story's title at the hero size and its line, then the plays to start with, each a
+/// full-width row of its own, so a play's name is never squeezed into half a card: two rows side by side only where
+/// both names fit on one line (the iPad), one under the other everywhere else. The card is the way into the plays, so
+/// it carries what that door carried: the section's name, the count of plays read, and the way to all of them.
 struct HomeStory: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     let story: PlayLinks.Story
     /// The iPad: the story's full line, and room for the status.
     var wide = false
+    @ScaledMetric(relativeTo: .footnote) private var badge: CGFloat = 22
 
     var body: some View {
         let site = model.library.site
@@ -217,23 +219,19 @@ struct HomeStory: View {
         let status = model.playsStatus.line
         VStack(alignment: .leading, spacing: 0) {
             Button { model.push(.plays) } label: {
-                (big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))) {
-                    IconTile(symbol: RowIcon.playbook.0, tint: RowIcon.playbook.1)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Eyebrow(text: dotted([site.playsName, site.playsTitle], separator: sep), color: Palette.secPurple, small: true)
-                        Text(story.title).font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Eyebrow(text: dotted([site.playsName, site.playsTitle], separator: sep), color: Palette.accent, small: true)
+                        Text(story.title).font(DS.hero).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                         Text(wide ? story.line : story.short).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
                             .fixedSize(horizontal: false, vertical: true)
                         if wide || big {
-                            Text(status).font(DS.style(.footnote).weight(.semibold)).foregroundStyle(.primary).padding(.top, 3)
+                            Text(status).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).padding(.top, 2)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
-                    if !big {
-                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                            .padding(.top, 8).accessibilityHidden(true)
-                    }
+                    if !big { Chevron().padding(.top, 2) }
                 }
                 .contentShape(Rectangle())
             }
@@ -244,34 +242,45 @@ struct HomeStory: View {
             .accessibilityHint(model.frameworks.label("storyAll").replacingOccurrences(of: "{count}", with: "\(model.library.plays.plays.count)"))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("home-door-playbook")
-            Divider().overlay(Palette.line).padding(.top, 10)
-            // the plays to start with: side by side where there is room for two, each at least 44 points tall
-            (big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .center, spacing: 10))) {
-                ForEach(Array(plays.enumerated()), id: \.element.id) { i, play in
-                    Button { model.push(.play(play.id)) } label: {
-                        HStack(spacing: 6) {
-                            Text("\(i + 1)").font(DS.style(.footnote).weight(.bold)).foregroundStyle(Palette.bg2)
-                                .frame(width: 20, height: 20).background(Palette.secPurple, in: Circle())
-                                .accessibilityHidden(true)
-                            Text(play.name).font(DS.style(.subheadline).weight(.semibold)).foregroundStyle(Palette.link)
-                                .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
+            Divider().overlay(Palette.line).padding(.top, 12)
+            // the plays to start with: side by side only where both names fit on one line, else a row each
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 16) {
+                    ForEach(Array(plays.enumerated()), id: \.element.id) { i, play in start(i, play, oneLine: true) }
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(plays.enumerated()), id: \.element.id) { i, play in
+                        if i > 0 { Divider().overlay(Palette.line).padding(.leading, badge + 10) }
+                        start(i, play, oneLine: false)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(model.frameworks.label("storyStart")) \(i + 1): \(play.name)")
-                    .accessibilityIdentifier("home-story-play-\(play.id)")
                 }
             }
             // the rows' 44 points reach into the card's own bottom padding, so the card ends close under its words
             .padding(.bottom, -10)
         }
-        .lxCard(radius: LxCard.inList(18, inset: 4), tint: Palette.secPurple, vertical: wide || big ? 16 : 12)
+        .lxCard(hero: true)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-story")
+    }
+
+    /// One play to start with: its number on the accent, its name whole, and a chevron; at least 44 points tall.
+    private func start(_ i: Int, _ play: Plays.Play, oneLine: Bool) -> some View {
+        Button { model.push(.play(play.id)) } label: {
+            HStack(spacing: 10) {
+                Text("\(i + 1)").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.onAccent)
+                    .frame(width: badge, height: badge).background(Palette.accent, in: Circle())
+                    .accessibilityHidden(true)
+                Text(play.name).font(DS.style(.headline)).foregroundStyle(Palette.fg)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: oneLine, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Chevron()
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(model.frameworks.label("storyStart")) \(i + 1): \(play.name)")
+        .accessibilityIdentifier("home-story-play-\(play.id)")
     }
 }

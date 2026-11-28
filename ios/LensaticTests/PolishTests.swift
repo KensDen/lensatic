@@ -12,11 +12,12 @@ final class PolishTests: XCTestCase {
 
     // MARK: Light theme
 
-    /// The colours text is set in, on every ground the app lays them on.
-    static let textColours = ["fg", "fg-2", "accent", "link", "sec-maps", "sec-guides", "sec-playbook", "bad"]
+    /// The colours text is set in, on every ground the app lays them on: the text colours, the one accent (the compass
+    /// green, sec-guides) and the conflict red, then the inks of the playbook's own diagrams (Round 7).
+    static let textColours = ["fg", "fg-2", "sec-guides", "bad", "accent", "link", "sec-playbook"]
     static let grounds = ["bg", "bg-2", "bg-3"]
     /// The labels that sit on a filled colour: the primary button, the mark tile.
-    static let onFills = [("accent-fg", "accent"), ("on-sec-maps", "sec-maps"), ("tile-fg", "tile-bg")]
+    static let onFills = [("on-sec-guides", "sec-guides"), ("tile-fg", "tile-bg")]
 
     static func rgb(_ name: String, _ style: UIUserInterfaceStyle) -> (Double, Double, Double)? {
         guard let c = UIColor(named: name, in: .main, compatibleWith: UITraitCollection(userInterfaceStyle: style)) else { return nil }

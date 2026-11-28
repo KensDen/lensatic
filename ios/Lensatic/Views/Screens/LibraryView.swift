@@ -9,7 +9,7 @@ struct SavedRow: View {
 
     var body: some View {
         if let d = model.describe(item) {
-            Button { model.open(item) } label: { ResultRow(title: d.title, line: d.line, bar: sectionColor(d.section)) }
+            Button { model.open(item) } label: { ResultRow(title: d.title, line: d.line, trailing: true) }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("saved-\(item.key)")
         }
@@ -26,13 +26,13 @@ struct SavedListRow: View {
             Button { model.open(item) } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(keepWhole(d.title)).font(DS.style(.body)).foregroundStyle(.primary)
+                        Text(keepWhole(d.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
                         Text(d.line).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
+                    Chevron()
+                        
                 }
                 .contentShape(Rectangle())
             }
@@ -45,7 +45,7 @@ struct SavedListRow: View {
 /// A Reference row, as Settings draws one (section 7.3): an icon tile, the title, the value as trailing secondary text and
 /// the chevron of the system's navigation link.
 struct ReferenceRow: View {
-    let icon: (String, Color)
+    let icon: String
     let title: String
     let detail: String
     let nav: Nav
@@ -84,7 +84,7 @@ struct GuideView: View {
     var body: some View {
         let lib = model.library
         let site = lib.site
-        ListScreen(eyebrow: site.guidesName, eyebrowColor: Palette.secGuides, title: site.guideTitle, identifier: "guide-screen") {
+        ListScreen(eyebrow: site.guidesName, title: site.guideTitle, identifier: "guide-screen") {
             SwiftUI.Section {
                 // who the route is for (4.2 and 4.5): the Field Guides intro, on the screen Home's door opens
                 Text(site.intro("guides", actions: lib.actionCount) ?? site.guides.first?.line ?? "").font(DS.style(.subheadline))
@@ -104,9 +104,9 @@ struct GuideView: View {
                     }
                 } header: {
                     HStack(alignment: .firstTextBaseline) {
-                        ListNote("Your Weeks")
+                        ListHeader("Your Weeks")
                         Spacer()
-                        ListNote("\(weeks.count)")
+                        ListHeader("\(weeks.count)")
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
@@ -120,13 +120,13 @@ struct GuideView: View {
             } else {
                 SwiftUI.Section {
                     Button { model.changingDoor = true } label: {
-                        Text(model.store.label("homeChoose")).font(DS.style(.body)).foregroundStyle(Palette.link)
+                        Text(model.store.label("homeChoose")).font(DS.style(.body)).foregroundStyle(Palette.accent)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("guide-choose")
                 } header: {
-                    ListNote("Your Weeks")
+                    ListHeader("Your Weeks")
                 } footer: {
                     ListNote(model.store.label("guideNoTrailhead")).font(DS.style(.footnote))
                 }
@@ -135,7 +135,7 @@ struct GuideView: View {
                 ForEach(lib.guide.chapters) { c in
                     NavigationLink(value: Nav.chapter(c.id)) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(noOrphan(keepWhole(c.displayTitle))).font(DS.style(.body)).foregroundStyle(.primary)
+                            Text(noOrphan(keepWhole(c.displayTitle))).font(DS.style(.body)).foregroundStyle(Palette.fg)
                             if let part = c.part, !part.isEmpty { Text(part).font(DS.style(.footnote)).foregroundStyle(Palette.fg2) }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -144,7 +144,7 @@ struct GuideView: View {
                     .accessibilityIdentifier("chapter-\(c.id)")
                 }
             } header: {
-                ListNote("Chapters")
+                ListHeader("Chapters")
             } footer: {
                 ListNote(lib.guide.edition).font(DS.style(.footnote))
             }
@@ -167,7 +167,7 @@ struct WeekRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 Button(action: toggle) {
-                    Group { if done { DoneMark() } else { Icon(.circle, size: 24, color: current ? Palette.secGuides : Palette.fg2) } }
+                    Group { if done { DoneMark() } else { Icon(.circle, size: 24, color: current ? Palette.accent : Palette.fg2) } }
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -179,14 +179,14 @@ struct WeekRow: View {
                 Button(action: expand) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            if current { Text("This Week").font(DS.style(.footnote).weight(.semibold)).foregroundStyle(Palette.secGuides) }
-                            Text("Week \(week.week)").font(DS.style(.body)).foregroundStyle(done ? Palette.fg2 : Color.primary)
+                            if current { Text("This Week").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
+                            Text("Week \(week.week)").font(DS.style(.body)).foregroundStyle(done ? Palette.fg2 : Palette.fg)
                             Text(keepWhole(week.read)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                        Icon(.chevronRight, size: 14, color: Palette.fg2).rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
+                        Chevron().rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -210,7 +210,7 @@ struct WeekRow: View {
     private func labeled(_ label: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).accessibilityAddTraits(.isHeader)
-            Text(keepWhole(text)).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            Text(keepWhole(text)).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -222,10 +222,10 @@ struct ChapterView: View {
     var body: some View {
         if let c = model.library.guide.chapter(id) {
             let sep = model.store.label("metaSeparator")
-            DetailScreen(eyebrow: [model.library.site.guideName, c.part].compactMap { $0 }.joined(separator: sep), eyebrowColor: Palette.secGuides,
+            DetailScreen(eyebrow: [model.library.site.guideName, c.part].compactMap { $0 }.joined(separator: sep),
                          title: c.displayTitle, identifier: "chapter-screen") {
-                SummaryFirst(summary: c.summary, outline: c.outline, accent: Palette.secGuides)
-                BlocksView(blocks: c.blocks, accent: Palette.secGuides)
+                SummaryFirst(summary: c.summary, outline: c.outline, accent: Palette.accent)
+                BlocksView(blocks: c.blocks, accent: Palette.accent)
             }
         } else {
             Palette.bg
@@ -242,7 +242,7 @@ struct PlaysView: View {
 
     var body: some View {
         let lib = model.library
-        ListScreen(eyebrow: lib.site.playsName, eyebrowColor: Palette.secPurple, title: lib.site.playsTitle, identifier: "plays-screen") {
+        ListScreen(eyebrow: lib.site.playsName, title: lib.site.playsTitle, identifier: "plays-screen") {
             SwiftUI.Section {
                 // who the playbook is for (4.3 and 4.5), on the screen Home's door opens
                 Text(lib.site.intro("playbook", actions: lib.actionCount) ?? lib.site.section("playbook")?.line ?? "").font(DS.style(.subheadline))
@@ -259,13 +259,13 @@ struct PlaysView: View {
             // Round 3: the lead story's plays first, under the story's own title and line
             if let story = model.frameworks.playLinks?.story {
                 SwiftUI.Section {
-                    Text(story.line).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                    Text(story.line).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 2)
                         .accessibilityIdentifier("plays-story-line")
                     ForEach(story.playIds.compactMap { lib.play($0) }) { p in
                         NavigationLink(value: Nav.play(p.id)) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(noOrphan(keepWhole(p.name))).font(DS.style(.body).weight(.semibold)).foregroundStyle(.primary)
+                                Text(noOrphan(keepWhole(p.name))).font(DS.style(.body, .semibold)).foregroundStyle(Palette.fg)
                                 Text(noOrphan(keepWhole(p.subtitle))).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                             }
                             .fixedSize(horizontal: false, vertical: true)
@@ -274,7 +274,7 @@ struct PlaysView: View {
                         .accessibilityIdentifier("plays-story-\(p.id)")
                     }
                 } header: {
-                    ListNote("\(model.frameworks.label("storyStart")): \(story.title)")
+                    ListHeader("\(model.frameworks.label("storyStart")): \(story.title)")
                         .accessibilityIdentifier("plays-story")
                 }
             }
@@ -283,7 +283,7 @@ struct PlaysView: View {
                     ForEach(lib.plays(in: g)) { p in
                         NavigationLink(value: Nav.play(p.id)) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(noOrphan(keepWhole(p.name))).font(DS.style(.body)).foregroundStyle(.primary)
+                                Text(noOrphan(keepWhole(p.name))).font(DS.style(.body)).foregroundStyle(Palette.fg)
                                 Text(noOrphan(keepWhole(p.subtitle))).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                             }
                             .fixedSize(horizontal: false, vertical: true)
@@ -293,9 +293,9 @@ struct PlaysView: View {
                     }
                 } header: {
                     HStack(alignment: .firstTextBaseline) {
-                        ListNote(g.label)
+                        ListHeader(g.label)
                         Spacer()
-                        ListNote("\(g.playIds.count)")
+                        ListHeader("\(g.playIds.count)")
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
@@ -311,13 +311,13 @@ struct PlayView: View {
 
     var body: some View {
         if let p = model.library.play(id) {
-            DetailScreen(eyebrow: model.library.group(of: id)?.label, eyebrowColor: Palette.secPurple, title: p.name, identifier: "play-screen") {
+            DetailScreen(eyebrow: model.library.group(of: id)?.label, title: p.name, identifier: "play-screen") {
                 BookmarkButton(item: .play(id))
             } content: {
-                SummaryFirst(summary: p.summary, outline: p.outline, accent: Palette.secPurple)
+                SummaryFirst(summary: p.summary, outline: p.outline, accent: Palette.accent)
                 // Round 3: the frameworks the play touches, each a way into the navigator
                 PlayLinksSection(playId: id)
-                BlocksView(blocks: p.blocks, accent: Palette.secPurple)
+                BlocksView(blocks: p.blocks, accent: Palette.accent)
             }
             // a play opened counts as read on Home's playbook door (content release 1.0.1)
             .onAppear { model.progress.markRead(play: id) }
@@ -351,7 +351,7 @@ struct SummaryFirst: View {
                         Text("Outline").font(DS.stepStrong).foregroundStyle(Palette.fg)
                         Text("\(outline.count) sections").font(DS.caption).foregroundStyle(Palette.fg2)
                         Spacer()
-                        Icon(.chevronRight, size: 16, color: Palette.fg2).rotationEffect(.degrees(open ? 90 : 0))
+                        Chevron().rotationEffect(.degrees(open ? 90 : 0))
                     }
                     .frame(minHeight: 44).contentShape(Rectangle())
                 }
@@ -365,7 +365,7 @@ struct SummaryFirst: View {
                         Button {
                             withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy?.scrollTo(entry.anchor, anchor: .top) }
                         } label: {
-                            Text(keepWhole(entry.title)).font(DS.step).foregroundStyle(Palette.link)
+                            Text(keepWhole(entry.title)).font(DS.step).foregroundStyle(Palette.accent)
                                 .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
                             .padding(.vertical, 10).frame(minHeight: 44).contentShape(Rectangle())
@@ -378,7 +378,7 @@ struct SummaryFirst: View {
                 }
             }
             .padding(.horizontal, 12)
-            .card(radius: 12)
+            .card()
         }
     }
 }
@@ -469,7 +469,7 @@ struct BlockView: View {
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .card(radius: 12)
+                    .card()
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -486,7 +486,7 @@ struct BlockView: View {
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .card(radius: 12)
+                    .card()
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -536,7 +536,7 @@ struct CardBlock: View {
                 }
                 if bullets.count > 2 {
                     Button { open.toggle() } label: {
-                        Text(open ? "Show Less" : "Show All \(bullets.count) Points").font(DS.link).foregroundStyle(Palette.link)
+                        Text(open ? "Show Less" : "Show All \(bullets.count) Points").font(DS.link).foregroundStyle(Palette.accent)
                             .frame(minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -548,7 +548,7 @@ struct CardBlock: View {
             if let url = card.url.flatMap(URL.init(string:)) { OutsideLink(url: url) }
             if let id = card.play, let play = model.library.play(id) {
                 Button { model.push(.play(id)) } label: {
-                    Text("Open \(play.name)").font(DS.link).foregroundStyle(Palette.link).multilineTextAlignment(.leading)
+                    Text("Open \(play.name)").font(DS.link).foregroundStyle(Palette.accent).multilineTextAlignment(.leading)
                         .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -556,7 +556,7 @@ struct CardBlock: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: 12)
+        .card()
     }
 }
 
@@ -568,7 +568,7 @@ struct OutsideLink: View {
     var body: some View {
         let host = url.host().map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 } ?? url.absoluteString
         Button { Reader.open(url) } label: {
-            Text(label ?? "Open \(host)").font(DS.link).foregroundStyle(Palette.link)
+            Text(label ?? "Open \(host)").font(DS.link).foregroundStyle(Palette.accent)
                 .multilineTextAlignment(.leading)
                 .frame(minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())

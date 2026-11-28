@@ -16,37 +16,40 @@ struct FrameworkDetailView: View {
             // the screen's running text goes through the map's first-use rule (Round 2): an abbreviation the glossary
             // holds is spelled out where it first appears on the screen and opens its entry
             let words = model.screen("framework-prose-\(id)") { FrameworkProse(f, cardOnly: L.label("cardOnly"), rules: model.store.rules) }
-            ListScreen(eyebrow: L.group(f.group)?.name, eyebrowColor: f.tone, title: f.name, identifier: "framework-screen", saves: .framework(f.id)) {
+            ListScreen(eyebrow: L.group(f.group)?.name, title: f.name, identifier: "framework-screen", saves: .framework(f.id)) {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .center, spacing: 10) {
                             FrameworkTile(framework: f)
-                            Eyebrow(text: f.kind, color: f.tone, small: true)
+                            Eyebrow(text: f.kind, small: true)
                         }
-                        Text(f.purpose).font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                        Text(f.purpose).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("framework-purpose")
                         ProseText(run: words.prose[words.what], font: DS.style(.subheadline), color: Palette.fg2)
                         // what the screen does not show, said at the top and not left for the reader to find out
                         if let note = words.note {
-                            Label {
-                                ProseText(run: words.prose[note], font: DS.style(.subheadline), color: .primary)
-                            } icon: {
-                                Image(systemName: "info.circle").foregroundStyle(f.tone).accessibilityHidden(true)
+                            // the mark sits on the note's first line, not beside its middle (Round 7)
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Image(systemName: "info.circle").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2).accessibilityHidden(true)
+                                ProseText(run: words.prose[note], font: DS.style(.subheadline), color: Palette.fg)
                             }
                             .accessibilityIdentifier("framework-note")
                         }
                         if !f.compliance {
-                            Label(L.label("notCompliance"), systemImage: "exclamationmark.circle")
-                                .font(DS.style(.footnote).weight(.semibold)).foregroundStyle(f.tone)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("framework-not-compliance")
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Image(systemName: "exclamationmark.circle").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2).accessibilityHidden(true)
+                                Text(L.label("notCompliance")).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("framework-not-compliance")
                         }
                     }
                     .padding(.vertical, 4)
                 }
                 if let deadline, let days = deadline.days(from: today) {
                     SwiftUI.Section {
-                        CountdownCard(deadline: deadline, days: days, tone: f.tone, eyebrow: L.label("countdown"), radius: LxCard.inList(18))
+                        CountdownCard(deadline: deadline, days: days)
                             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                             .listRowBackground(Color.clear)
                             .accessibilityIdentifier("framework-countdown")
@@ -57,11 +60,10 @@ struct FrameworkDetailView: View {
                     if !later.isEmpty {
                         SwiftUI.Section {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(L.label("laterDates")).font(DS.style(.footnote).weight(.semibold)).foregroundStyle(Palette.fg2)
+                                Text(L.label("laterDates")).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg2)
                                     .accessibilityAddTraits(.isHeader)
                                 ForEach(later, id: \.date) { d in
-                                    Text(dotted([Rules.formatDate(d.date), d.label], separator: model.store.label("metaSeparator")))
-                                        .font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                                    MetaLine(parts: [Rules.formatDate(d.date), d.label], separator: model.store.label("metaSeparator"), color: Palette.fg)
                                 }
                             }
                             .padding(.vertical, 4)
@@ -90,7 +92,7 @@ struct FrameworkDetailView: View {
                         .accessibilityIdentifier("framework-layer-\(layer.id)")
                     }
                 } header: {
-                    ListNote(L.label("atAGlance"))
+                    ListHeader(L.label("atAGlance"))
                 }
                 if !graph.roots.isEmpty, let depth = f.depth.value {
                     // the top of the structure, a section for each level that has one (FedRAMP has its indicator themes
@@ -100,7 +102,7 @@ struct FrameworkDetailView: View {
                         SwiftUI.Section {
                             ForEach(top.nodes) { node in NodeRow(framework: f, graph: graph, node: node) }
                         } header: {
-                            ListNote(tops.count == 1 ? L.label("structure") : "\(L.label("structure")): \(top.nodes.count) \(top.nodes.count == 1 ? top.level.name : top.level.plural)")
+                            ListHeader(tops.count == 1 ? L.label("structure") : "\(L.label("structure")): \(top.nodes.count) \(top.nodes.count == 1 ? top.level.name : top.level.plural)")
                         } footer: {
                             if i == tops.count - 1 { ListNote(FrameworkDetailView.depthLine(depth, labels: L)).accessibilityIdentifier("framework-depth") }
                         }
@@ -112,7 +114,7 @@ struct FrameworkDetailView: View {
                             NavigationLink(value: Nav.baseline(f.id, set.id)) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(alignment: .firstTextBaseline) {
-                                        Text(set.name).font(DS.style(.body)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                                        Text(set.name).font(DS.style(.body)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                                         Spacer()
                                         Text(Rules.grouped(set.members.count)).font(DS.style(.body)).foregroundStyle(Palette.fg2)
                                     }
@@ -125,7 +127,7 @@ struct FrameworkDetailView: View {
                             .accessibilityIdentifier("baseline-row-\(set.id)")
                         }
                     } header: {
-                        ListNote(f.setsTitle ?? L.label("baselines"))
+                        ListHeader(f.setsTitle ?? L.label("baselines"))
                     } footer: {
                         if let line = f.setsLine {
                             ListNote(line)
@@ -138,14 +140,14 @@ struct FrameworkDetailView: View {
                 SwiftUI.Section {
                     ForEach(checks) { check in
                         NavigationLink(value: Nav.check(check.id)) {
-                            TileRow(icon: ("checklist", .green), title: checks.count == 1 ? L.label("checkYourself") : (check.short ?? check.title), subtitle: check.line)
+                            TileRow(icon: "checklist", title: checks.count == 1 ? L.label("checkYourself") : (check.short ?? check.title), subtitle: check.line)
                         }
                         .accessibilityIdentifier(checks.count == 1 ? "framework-check" : "framework-check-\(check.id)")
                     }
                     ForEach(comparisons) { c in
                         if let other = L.byId[c.a == f.id ? c.b : c.a] {
                             NavigationLink(value: Nav.compare(c.id)) {
-                                TileRow(icon: ("rectangle.split.2x1.fill", .indigo),
+                                TileRow(icon: "rectangle.split.2x1.fill",
                                         title: c.a == c.b ? (c.title ?? "\(c.aName ?? "") \(L.label("with")) \(c.bName ?? "")") : "\(L.label("compareWith")) \(other.shortName)")
                             }
                             .accessibilityIdentifier("framework-compare-\(c.id)")
@@ -154,15 +156,15 @@ struct FrameworkDetailView: View {
                     // Round 2: this card beside any other, picked in Compare
                     Button { model.compareA = f.id; model.compareB = nil; model.showFrameworks(.compare) } label: {
                         HStack(spacing: 8) {
-                            TileRow(icon: ("rectangle.split.2x1", .indigo), title: L.label("compareAnother"))
-                            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                            TileRow(icon: "rectangle.split.2x1", title: L.label("compareAnother"))
+                            Chevron()
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("framework-compare-any")
                 } header: {
-                    ListNote(L.label("useIt"))
+                    ListHeader(L.label("useIt"))
                 }
                 let touching = L.plays(touching: f.id)
                 if !f.related.isEmpty || f.chapterId != nil || !touching.isEmpty {
@@ -185,26 +187,26 @@ struct FrameworkDetailView: View {
                             if let other = L.byId[r.id] { FrameworkRow(framework: other, line: r.line) }
                         }
                     } header: {
-                        ListNote(L.label("connects"))
+                        ListHeader(L.label("connects"))
                     }
                 }
                 SwiftUI.Section {
                     if let entity = f.entityId.flatMap({ model.store.entities[$0] }) {
                         // the stack entry's own citation, in the same shape as the framework's sources, then the way to its card
                         SourceRows(source: Framework.SourceRecord(id: entity.id, publisher: entity.publisher, title: entity.title, edition: entity.edition,
-                                                                  date: entity.date, url: entity.url, pdf: entity.pdf, verification: entity.verification), tone: f.tone)
+                                                                  date: entity.date, url: entity.url, pdf: entity.pdf, verification: entity.verification))
                         NavigationLink(value: Nav.entity(entity.id)) {
                             TileRow(icon: RowIcon.maps, title: L.label("onTheMap"), subtitle: L.label("onTheMapLine"))
                         }
                         .accessibilityIdentifier("framework-entity")
                     }
-                    ForEach(f.sources) { s in SourceRows(source: s, tone: f.tone) }
+                    ForEach(f.sources) { s in SourceRows(source: s) }
                 } header: {
-                    ListNote(L.label("sources"))
+                    ListHeader(L.label("sources"))
                 }
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(f.terms.line).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                        Text(f.terms.line).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                         if let notice = f.terms.notice.value {
                             Text(notice).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("framework-notice")
@@ -213,14 +215,14 @@ struct FrameworkDetailView: View {
                     .padding(.vertical, 2)
                     if let url = f.terms.url.value.flatMap(URL.init(string:)) {
                         Button { Reader.open(url) } label: {
-                            Text(L.label("openTerms")).font(DS.style(.body)).foregroundStyle(Palette.link)
+                            Text(L.label("openTerms")).font(DS.style(.body)).foregroundStyle(Palette.accent)
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("framework-terms-link")
                     }
                 } header: {
-                    ListNote(L.label("terms"))
+                    ListHeader(L.label("terms"))
                 }
             }
         }
@@ -255,7 +257,7 @@ struct FactRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
-            Text(short).font(DS.style(.headline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            Text(short).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
             if let run {
                 ProseText(run: run, font: DS.style(.subheadline), color: Palette.fg2)
             } else if let line {
@@ -286,9 +288,9 @@ struct NodeRow: View {
         let kids = counts ? graph.children(of: node.id).count : 0
         NavigationLink(value: Nav.node(framework.id, node.id)) {
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))) {
-                if graph.identified(node) { NodeBadge(id: node.id, tone: framework.tone) }
+                if graph.identified(node) { NodeBadge(id: node.id) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(graph.line(node)).font(DS.style(.body)).foregroundStyle(.primary)
+                    Text(graph.line(node)).font(DS.style(.body)).foregroundStyle(Palette.fg)
                         .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                     // a row that carries both a title and a note says the note (an activity's level, a task's level)
                     if notes, let note = node.note, node.title != nil, graph.children(of: node.id).isEmpty {
@@ -330,7 +332,6 @@ struct NodeView: View {
             let levelSets = f.sets.filter { $0.of == f.id && $0.members.contains(node.id) && node.note?.hasPrefix($0.name) == true }
             let chain = node.text == nil ? NodeView.chain(node, graph: graph) : nil
             ListScreen(eyebrow: dotted([f.shortName, level?.name, above].compactMap { $0 }, separator: model.store.label("metaSeparator")),
-                       eyebrowColor: f.tone,
                        // a node the publisher gives only a sentence is named by its level: "Subcategory GV.OC-01"; one at a
                        // level the publisher does not number is named by its title alone
                        title: !graph.identified(node) ? (node.title ?? "") : node.title.map { "\(node.id) \($0)" } ?? "\(level?.name ?? "") \(node.id)",
@@ -343,16 +344,16 @@ struct NodeView: View {
                                     .accessibilityIdentifier("node-chain")
                             }
                             if let text = words.text {
-                                ProseText(run: words.prose[text], font: DS.style(.body), color: .primary)
+                                ProseText(run: words.prose[text], font: DS.style(.body), color: Palette.fg)
                                     .accessibilityIdentifier("node-text")
                             }
                             if let note = words.note {
-                                ProseText(run: words.prose[note], font: DS.style(.subheadline).weight(.semibold), color: f.tone)
+                                ProseText(run: words.prose[note], font: DS.style(.subheadline, .semibold), color: Palette.fg)
                                     .accessibilityIdentifier("node-note")
                             }
                             ForEach(levelSets) { set in
                                 if let line = set.line {
-                                    Text(line).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                                    Text(line).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                                         .accessibilityIdentifier("node-level-line")
                                 }
                             }
@@ -365,7 +366,7 @@ struct NodeView: View {
                         }
                         .padding(.vertical, 4)
                     } footer: {
-                        if node.text != nil, let s = f.sources.first { ListNote(dotted([s.publisher, s.edition], separator: model.store.label("metaSeparator"))) }
+                        if node.text != nil, let s = f.sources.first { MetaLine(parts: [s.publisher, s.edition], separator: model.store.label("metaSeparator"), font: DS.style(.footnote)) }
                     }
                 }
                 // a set this node stands for (CMMC's Level 2 is the set of that name): the way to its members
@@ -373,7 +374,7 @@ struct NodeView: View {
                     SwiftUI.Section {
                         NavigationLink(value: Nav.baseline(f.id, set.id)) {
                             HStack {
-                                Text(set.title ?? set.name).font(DS.style(.body)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                                Text(set.title ?? set.name).font(DS.style(.body)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                                 Spacer()
                                 Text(Rules.grouped(set.members.count)).font(DS.style(.body)).foregroundStyle(Palette.fg2)
                             }
@@ -388,7 +389,7 @@ struct NodeView: View {
                         SwiftUI.Section {
                             ForEach(rows) { NodeRow(framework: f, graph: graph, node: $0) }
                         } header: {
-                            ListNote("\(rows.count) \(rows.count == 1 ? lv.name : lv.plural)")
+                            ListHeader("\(rows.count) \(rows.count == 1 ? lv.name : lv.plural)")
                         }
                     }
                 }
@@ -398,7 +399,7 @@ struct NodeView: View {
                             if !walk.isListed {
                                 // identifiers of a standard Lensatic does not list: shown as the source prints them, opening nothing
                                 VStack(alignment: .leading, spacing: 8) {
-                                    FlowBadges(ids: targets, tone: host.tone)
+                                    FlowBadges(ids: targets)
                                     Text(L.label("unlistedLine").replacingOccurrences(of: "{name}", with: host.shortName))
                                         .font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                                 }
@@ -407,8 +408,8 @@ struct NodeView: View {
                                 .accessibilityIdentifier("node-unlisted-\(walk.to)")
                                 NavigationLink(value: Nav.framework(host.id)) {
                                     HStack(spacing: 12) {
-                                        FrameworkTile(framework: host, base: 30)
-                                        Text(keepDesignations(host.shortName)).font(DS.style(.body)).foregroundStyle(.primary)
+                                        FrameworkTile(framework: host)
+                                        Text(keepDesignations(host.shortName)).font(DS.style(.body)).foregroundStyle(Palette.fg)
                                     }
                                 }
                                 .accessibilityIdentifier("node-unlisted-open-\(walk.to)")
@@ -418,7 +419,7 @@ struct NodeView: View {
                                     NodeRow(framework: host, graph: hostGraph, node: target, counts: false)
                                 } else {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        NodeBadge(id: t, tone: host.tone)
+                                        NodeBadge(id: t)
                                         Text(L.label("notInCatalog")).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                                             .fixedSize(horizontal: false, vertical: true)
                                     }
@@ -427,10 +428,10 @@ struct NodeView: View {
                                 }
                             }
                         } header: {
-                            ListNote("\(walk.edition): \(targets.count) \(walk.relations(targets.count))")
+                            ListHeader("\(walk.edition): \(targets.count) \(walk.relations(targets.count))")
                         } footer: {
                             if let s = f.sources.first(where: { $0.id == walk.sourceId }) {
-                                ListNote(dotted([s.publisher, SourceRows.checked(s.verification, store: model.store, labels: L)], separator: model.store.label("metaSeparator")))
+                                MetaLine(parts: [s.publisher, SourceRows.checked(s.verification, store: model.store, labels: L)], separator: model.store.label("metaSeparator"), font: DS.style(.footnote))
                             }
                         }
                     }
@@ -443,7 +444,7 @@ struct NodeView: View {
                         ForEach(plays, id: \.play.id) { PlayLinkRow(play: $0.play, line: $0.link.line) }
                     } header: {
                         // the identifier sits on the header: one on the section would replace its rows' own
-                        ListNote("\(L.label("playsThatTouch")): \(plays.count)").accessibilityIdentifier("node-plays")
+                        ListHeader("\(L.label("playsThatTouch")): \(plays.count)").accessibilityIdentifier("node-plays")
                     } footer: {
                         if let basis = L.playLinks?.basis { ListNote(basis) }
                     }
@@ -455,9 +456,9 @@ struct NodeView: View {
                             Text(L.label("textAtSource")).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("node-text-at-source")
                         }
-                        SourceRows(source: s, tone: f.tone)
+                        SourceRows(source: s)
                     } header: {
-                        ListNote(L.label("sources"))
+                        ListHeader(L.label("sources"))
                     }
                 }
                 let memberships = L.memberships(of: node.id, in: f.id)
@@ -466,15 +467,15 @@ struct NodeView: View {
                         ForEach(Array(memberships.enumerated()), id: \.offset) { _, m in
                             NavigationLink(value: Nav.baseline(m.framework.id, m.set.id)) {
                                 HStack(spacing: 12) {
-                                    FrameworkTile(framework: m.framework, base: 30)
-                                    Text(m.set.title ?? "\(m.framework.shortName) \(m.set.name)").font(DS.style(.body)).foregroundStyle(.primary)
+                                    FrameworkTile(framework: m.framework)
+                                    Text(m.set.title ?? "\(m.framework.shortName) \(m.set.name)").font(DS.style(.body)).foregroundStyle(Palette.fg)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                             .accessibilityIdentifier("membership-\(m.framework.id)-\(m.set.id)")
                         }
                     } header: {
-                        ListNote(memberships.allSatisfy { $0.set.title == nil } ? L.label("inBaselines") : L.label("inSets"))
+                        ListHeader(memberships.allSatisfy { $0.set.title == nil } ? L.label("inBaselines") : L.label("inSets"))
                     }
                 }
                 ForEach(Array(L.referrers(to: node.id, in: f.id).enumerated()), id: \.offset) { _, r in
@@ -482,7 +483,7 @@ struct NodeView: View {
                         SwiftUI.Section {
                             ForEach(r.nodes.compactMap { from.node($0) }) { NodeRow(framework: r.framework, graph: from, node: $0, counts: false) }
                         } header: {
-                            ListNote("\(L.label("referencedBy")) \(r.framework.shortName): \(r.nodes.count)")
+                            ListHeader("\(L.label("referencedBy")) \(r.framework.shortName): \(r.nodes.count)")
                         }
                     }
                 }
@@ -516,21 +517,21 @@ struct BaselineView: View {
         let L = model.frameworks
         if let f = L.byId[frameworkId], let set = f.sets.first(where: { $0.id == setId }), let host = L.byId[set.of], let graph = L.graphs[set.of] {
             let groups = graph.grouped(set.members)
-            ListScreen(eyebrow: f.shortName, eyebrowColor: f.tone, title: set.title ?? "\(set.name) \(L.label("baseline"))", identifier: "baseline-screen") {
+            ListScreen(eyebrow: f.shortName, title: set.title ?? "\(set.name) \(L.label("baseline"))", identifier: "baseline-screen") {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 6) {
                         // the framework's short name stays on one line ("DoD ZT Strategy", Round 4)
                         Text(BaselineView.countLine(set, host: host, graph: graph, labels: L).replacingOccurrences(of: host.shortName, with: unbroken(host.shortName)))
-                            .font(DS.style(.headline)).foregroundStyle(.primary)
+                            .font(DS.style(.headline)).foregroundStyle(Palette.fg)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("baseline-count")
                         if let line = set.line {
-                            Text(line).font(DS.style(.subheadline)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                            Text(line).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("baseline-line")
                         }
                         if let s = f.sources.first(where: { $0.id == set.sourceId }) {
-                            Text(dotted([s.publisher, s.edition, SourceRows.checked(s.verification, store: model.store, labels: L)], separator: model.store.label("metaSeparator")))
-                                .font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+                            MetaLine(parts: [s.publisher, s.edition, SourceRows.checked(s.verification, store: model.store, labels: L)],
+                                     separator: model.store.label("metaSeparator"), font: DS.style(.footnote))
                         }
                     }
                     .padding(.vertical, 4)
@@ -539,7 +540,7 @@ struct BaselineView: View {
                     SwiftUI.Section {
                         ForEach(group.nodes) { NodeRow(framework: host, graph: graph, node: $0, counts: false, notes: Set(group.nodes.compactMap(\.note)).count > 1) }
                     } header: {
-                        ListNote(BaselineView.groupLine(group.top, nodes: group.nodes, graph: graph))
+                        ListHeader(BaselineView.groupLine(group.top, nodes: group.nodes, graph: graph))
                             .accessibilityIdentifier("baseline-group-\(group.top.id)")
                     }
                 }
@@ -587,11 +588,10 @@ struct BaselineView: View {
 /// Identifiers as chips that wrap onto as many lines as they need (the references to a standard Lensatic does not list).
 struct FlowBadges: View {
     let ids: [String]
-    let tone: Color
 
     var body: some View {
         FlowLayout {
-            ForEach(ids, id: \.self) { NodeBadge(id: $0, tone: tone) }
+            ForEach(ids, id: \.self) { NodeBadge(id: $0) }
         }
     }
 }

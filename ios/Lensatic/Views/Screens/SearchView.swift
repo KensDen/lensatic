@@ -16,7 +16,7 @@ struct SearchView: View {
             Group {
                 SwiftUI.Section {
                     ScreenHeader(title: AppTab.search.title)
-                        .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 4, trailing: 20))
+                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 4, trailing: 0))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
@@ -44,9 +44,9 @@ struct SearchView: View {
                         } header: {
                             // one element that reads as it shows: the kind, then how many
                             HStack(alignment: .firstTextBaseline) {
-                                ListNote(title(group.kind))
+                                ListHeader(title(group.kind))
                                 Spacer()
-                                ListNote("\(group.results.count)")
+                                ListHeader("\(group.results.count)")
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(.isHeader)
@@ -88,7 +88,7 @@ struct SearchView: View {
                     }
                 }
                 .font(DS.style(.body))
-                .foregroundStyle(.primary)
+                .foregroundStyle(Palette.fg)
                 .focused($focused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -126,7 +126,7 @@ struct SearchView: View {
                     Button { run(q) } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "clock.arrow.circlepath").font(.subheadline).foregroundStyle(Palette.fg2).accessibilityHidden(true)
-                            Text(q).font(DS.style(.body)).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(q).font(DS.style(.body)).foregroundStyle(Palette.fg).frame(maxWidth: .infinity, alignment: .leading)
                                 .multilineTextAlignment(.leading)
                         }
                         .frame(minHeight: 44).contentShape(Rectangle())
@@ -136,10 +136,10 @@ struct SearchView: View {
                 }
             } header: {
                 HStack(alignment: .firstTextBaseline) {
-                    ListNote("Recent").accessibilityAddTraits(.isHeader)
+                    ListHeader("Recent").accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button { model.progress.clearRecent() } label: {
-                        Text("Clear").font(DS.style(.subheadline)).foregroundStyle(Palette.link)
+                        Text("Clear").font(DS.style(.subheadline)).foregroundStyle(Palette.accent)
                             .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -165,7 +165,7 @@ struct SearchView: View {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
         } header: {
-            ListNote("Start With")
+            ListHeader("Start With")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("search-starters")
@@ -180,7 +180,7 @@ struct SearchView: View {
                     .accessibilityHint("Opens the step's source")
                     .accessibilityIdentifier("search-next-step")
                 } header: {
-                    ListNote("On Your Path")
+                    ListHeader("On Your Path")
                 }
             }
         }
@@ -245,13 +245,13 @@ struct SearchRow: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(noOrphan(keepWhole(title))).font(DS.style(.body)).foregroundStyle(.primary)
+                Text(noOrphan(keepWhole(title))).font(DS.style(.body)).foregroundStyle(Palette.fg)
                 if let line, !line.isEmpty { Text(noOrphan(keepWhole(line))).font(DS.style(.footnote)).foregroundStyle(Palette.fg2) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+            Chevron()
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())

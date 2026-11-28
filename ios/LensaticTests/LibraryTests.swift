@@ -56,11 +56,12 @@ final class LibraryTests: XCTestCase {
     }
 
     /// On a 390-point phone at the default text size, the card's short summary (350 points wide) takes at most three
-    /// lines and the Sources sheet's short note (326 points, the sheet less its margins and padding) at most four, and neither ends
-    /// on one word: dropping the last word must not take a line away.
+    /// lines and the Sources sheet's short note (318 points, the sheet less its margins and the card's padding, in the one
+    /// subtitle size since Round 7) at most four, and neither ends on one word: dropping the last word must not take a
+    /// line away, unless the screen itself keeps the last two words together (noOrphan, as it does for a short note).
     func testShortTextsFitAPhoneWithNoOneWordLastLine() {
         let cases: [(String, String, Font, CGFloat, CGFloat, Int)] = entries.flatMap { e in
-            [(e.id, e.shortSummary, DS.summary, 4, 350, 3)] + (e.shortNote.map { [(e.id + " note", $0, DS.note, 3, 326, 4)] } ?? [])
+            [(e.id, e.shortSummary, DS.summary, 4, 350, 3)] + (e.shortNote.map { [(e.id + " note", $0, DS.note, 2, 318, 4)] } ?? [])
         }
         // the measure agrees with the card as the simulator draws it: this summary takes three lines across 350 points
         let strategy = store.entities["dod-zt-strategy"]?.shortSummary ?? ""
@@ -70,7 +71,7 @@ final class LibraryTests: XCTestCase {
             let n = lines(text, font: font, spacing: spacing, width: width)
             print("SHORT \(id): \(n) lines")
             XCTAssertLessThanOrEqual(n, most, "\(id): \(n) lines")
-            if n > 1 {
+            if n > 1, !(id.hasSuffix(" note") && noOrphan(text) != text) {
                 let shorter = text.split(separator: " ").dropLast().joined(separator: " ")
                 XCTAssertEqual(lines(shorter, font: font, spacing: spacing, width: width), n, "\(id) ends on one word")
             }

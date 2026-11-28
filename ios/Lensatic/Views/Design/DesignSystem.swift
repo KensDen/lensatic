@@ -1,54 +1,174 @@
 import SwiftUI
 
-/// The redesign's type ramp (R1), from the brief: large titles 32 to 34, body 16 to 17, labels 11 to 13 in mono caps.
-/// IBM Plex in IBM's own faces; every size is relative to a system text style, so it scales with Dynamic Type. The 11-point
-/// labels scale with the caption style, not caption 2, which stops shrinking at the small sizes and so scales only in part.
+/// The app's type (Round 7, the design pass; handoffs/20261128-v2-r7, the design note): IBM Plex Sans for words and
+/// IBM Plex Mono for labels and identifiers, and no other face. Every size is relative to a system text style, so it
+/// scales with Dynamic Type to the largest accessibility size. The scale: Display 34, Title 24, Hero 22, Title 3 20,
+/// Headline 17, Body 17, Callout 16, Subtitle 15, Footnote 13, and the mono labels at 13, 12 and 11. The 11-point labels
+/// scale with the caption style, not caption 2, which stops shrinking at the small sizes and so scales only in part.
 enum DS {
     static func font(_ face: String, _ size: CGFloat, _ style: Font.TextStyle) -> Font { Typo.font(face, size, style) }
 
+    // Display: a tab's title, and the trailhead question's
     static let largeTitle = font(Typo.sansBold, 34, .largeTitle)
     static let welcomeTitle = font(Typo.sansBold, 32, .largeTitle)
+    // Title: a pushed screen's title; Hero: the hero card's title
     static let cardTitle = font(Typo.sansBold, 24, .title2)
     static let countdown = font(Typo.sansBold, 24, .title2)
+    static let hero = font(Typo.sansBold, 22, .title2)
+    // Title 3
     static let sheetTitle = font(Typo.sansBold, 20, .title3)
     static let heroStep = font(Typo.sansBold, 20, .title3)
+    static let readerHeading = font(Typo.sansBold, 20, .title3)
+    // Headline and Body
     static let summary = font(Typo.sans, 17, .body)
     static let rowTitle = font(Typo.sansSemi, 17, .headline)
     static let button = font(Typo.sansSemi, 17, .headline)
-    static let sheetButton = font(Typo.sansSemi, 16, .headline)
+    static let sheetButton = font(Typo.sansSemi, 17, .headline)
     static let ring = font(Typo.sansBold, 17, .headline)
+    static let searchField = font(Typo.sans, 17, .body)
+    // Callout
     static let lede = font(Typo.sans, 16, .callout)
     static let answer = font(Typo.sans, 16, .callout)
     static let nextTitle = font(Typo.sansSemi, 16, .callout)
+    static let libraryTitle = font(Typo.sansSemi, 16, .callout)
+    static let readerBody = font(Typo.sans, 16, .callout)
+    static let readerLead = font(Typo.sansSemi, 16, .callout)
+    // Subtitle
     static let step = font(Typo.sans, 15, .subheadline)
     static let stepStrong = font(Typo.sansSemi, 15, .subheadline)
     static let link = font(Typo.sans, 15, .subheadline)
     static let value = font(Typo.sans, 15, .subheadline)
-    static let chip = font(Typo.sans, 14, .subheadline)
-    static let note = font(Typo.sans, 14, .subheadline)
-    static let tileValue = font(Typo.sansSemi, 14, .subheadline)
+    static let chip = font(Typo.sans, 15, .subheadline)
+    static let note = font(Typo.sans, 15, .subheadline)
+    static let tileValue = font(Typo.sansSemi, 15, .subheadline)
+    static let segment = font(Typo.sansSemi, 15, .subheadline)
+    static let layerTitle = font(Typo.sansSemi, 15, .subheadline)
+    // Footnote
     static let caption = font(Typo.sans, 13, .footnote)
-    static let sectionLabel = font(Typo.sansSemi, 13, .footnote)
-    static let keyLabel = font(Typo.sans, 12, .caption)
+    static let keyLabel = font(Typo.sans, 13, .footnote)
+    static let layerNames = font(Typo.sans, 13, .footnote)
+    static let tab = font(Typo.sans, 11, .caption)
+    // Label: mono caps
     static let eyebrow = font(Typo.monoMedium, 12, .caption)
     static let eyebrowSmall = font(Typo.monoMedium, 11, .caption)
-    static let tileLabel = font(Typo.sans, 11, .caption)
-    static let tab = font(Typo.sans, 11, .caption)
-    static let segment = font(Typo.sansSemi, 14, .subheadline)
-    static let layerTitle = font(Typo.sansSemi, 15, .subheadline)
-    static let layerNames = font(Typo.sans, 12, .caption)
-    static let libraryTitle = font(Typo.sansSemi, 16, .callout)
-    static let searchField = font(Typo.sans, 16, .callout)
-    static let monoText = font(Typo.mono, 14, .subheadline)
-    static let readerBody = font(Typo.sans, 16, .callout)
-    static let readerHeading = font(Typo.sansBold, 18, .headline)
-    static let readerLead = font(Typo.sansSemi, 16, .callout)
+    static let sectionLabel = font(Typo.monoMedium, 12, .caption)
+    static let tileLabel = font(Typo.monoMedium, 11, .caption)
+    static let monoText = font(Typo.mono, 15, .subheadline)
 }
 
-/// A mono caps label in a section colour: the screen's eyebrow (CHOOSE A TRAILHEAD, the trailhead's name, LAYER 3).
+/// The corners (Round 7). A card takes the corner the system gives a grouped list's section on the running iOS (26
+/// points from iOS 26, where the list also clips its rows to it; 14 before), so a card on a plain page and a section of
+/// a system list are one shape. Anything inside a card, and every control, takes the inset corner.
+enum Radius {
+    static var card: CGFloat {
+        if #available(iOS 26.0, *) { return 26 }
+        return 14
+    }
+    static let inset: CGFloat = 12
+}
+
+/// The chevron of a row or a card that opens something: one mark, one size, one colour, everywhere.
+struct Chevron: View {
+    var body: some View {
+        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2.opacity(0.7))
+            .accessibilityHidden(true)
+    }
+}
+
+/// A line of short parts (a count, a date, who it binds), in the one subtitle style: on one line with a dot between
+/// the parts where they all fit, otherwise broken between parts, each part whole, and no line ever starts or ends with
+/// a dot (Round 7: Home's countdown read "· DoW components" on a line of its own). The dot is drawn, not typed, so the
+/// layout can leave it out where a line breaks; the parts are plain text, which scales and wraps as text does. VoiceOver
+/// reads the parts with commas.
+struct MetaLine: View {
+    let parts: [String]
+    /// The content's separator; kept for the call sites, which pass it. The dot between parts is drawn.
+    let separator: String
+    var font: Font = DS.style(.subheadline)
+    var color: Color = Palette.fg2
+    /// Letter spacing, and capitals, for a mono caps label set as a line of parts (an eyebrow): drawn in capitals, read
+    /// as written.
+    var tracking: CGFloat = 0
+    var caps = false
+    @ScaledMetric(relativeTo: .subheadline) private var dot: CGFloat = 3
+    @ScaledMetric(relativeTo: .subheadline) private var gap: CGFloat = 6
+
+    var body: some View {
+        DotFlow(gap: gap, dot: dot) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { i, part in
+                // a shape with no size of its own: the layout gives it the dot's size, or none at a line break
+                if i > 0 { Circle().fill(color).accessibilityHidden(true) }
+                Text(caps ? part.uppercased() : part).font(font).kerning(tracking).foregroundStyle(color)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(part)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Lays out parts and the dots between them (part, dot, part, dot, part): left to right on one line while they fit, a
+/// part that does not fit starting the next line with no dot before it. A part wider than the whole line wraps inside
+/// its own width. Dots sit at the middle of their line.
+struct DotFlow: Layout {
+    var gap: CGFloat = 6
+    var dot: CGFloat = 3
+
+    private struct Placed { var rect: CGRect; var shown: Bool }
+
+    private func place(_ width: CGFloat, _ subviews: Subviews) -> [Placed] {
+        var out = Array(repeating: Placed(rect: .zero, shown: false), count: subviews.count)
+        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0
+        var i = 0
+        while i < subviews.count {
+            // even indices are parts; the odd index before a part is its dot
+            var size = subviews[i].sizeThatFits(.unspecified)
+            let dotSize = i > 0 ? CGSize(width: dot, height: dot) : .zero
+            let lead = i > 0 ? gap + dotSize.width + gap : 0
+            if i > 0, x + lead + size.width > width {
+                // the part starts the next line, and its dot is left out
+                x = 0; y += line; line = 0
+            } else if i > 0 {
+                out[i - 1] = Placed(rect: CGRect(x: x + gap, y: y, width: dotSize.width, height: dotSize.height), shown: true)
+                x += lead
+            }
+            if size.width > width {
+                size = subviews[i].sizeThatFits(ProposedViewSize(width: width, height: nil))
+                size.width = min(size.width, width)
+            }
+            out[i] = Placed(rect: CGRect(x: x, y: y, width: size.width, height: size.height), shown: true)
+            x += size.width
+            line = max(line, size.height)
+            i += 2
+        }
+        // centre each shown dot on its part's first line (the part after it, which shares its line)
+        for d in stride(from: 1, to: subviews.count, by: 2) where out[d].shown && d + 1 < subviews.count {
+            let one = subviews[d + 1].sizeThatFits(.unspecified).height
+            out[d].rect.origin.y = out[d + 1].rect.minY + (min(one, out[d + 1].rect.height) - out[d].rect.height) / 2
+        }
+        return out
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let placed = place(proposal.width ?? .infinity, subviews)
+        return CGSize(width: placed.filter(\.shown).map(\.rect.maxX).max() ?? 0, height: placed.filter(\.shown).map(\.rect.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (sv, p) in zip(subviews, place(bounds.width, subviews)) {
+            // a dot at a line break takes no room and draws nothing
+            sv.place(at: CGPoint(x: bounds.minX + p.rect.minX, y: bounds.minY + p.rect.minY), proposal: p.shown ? ProposedViewSize(p.rect.size) : .zero)
+        }
+    }
+}
+
+/// A mono caps label: the screen's eyebrow (CHOOSE A TRAILHEAD, the trailhead's name, LAYER 3) and a card's kicker.
+/// Round 7: in the secondary text colour unless it is the one label a screen sets in the accent (the eyebrow over a
+/// screen's title, the hero card's label, the Next mark).
 struct Eyebrow: View {
     let text: String
-    var color: Color = Palette.secMaps
+    var color: Color = Palette.fg2
     var small = false
     /// Letter-spaced, as most eyebrows are; the stack's layer cards set theirs untracked, as Explore.dc.html does.
     var tracked = true
@@ -57,25 +177,38 @@ struct Eyebrow: View {
     @ScaledMetric(relativeTo: .caption) private var spacingSmall: CGFloat = 0.88
 
     var body: some View {
-        Text(text.uppercased())
-            .font(small ? DS.eyebrowSmall : DS.eyebrow)
-            .kerning(tracked ? (small ? spacingSmall : spacing) : 0)
-            .foregroundStyle(color)
-            .fixedSize(horizontal: false, vertical: true)
+        // a label of parts ("PLAYBOOK · AGENTIC SECOPS") breaks between its parts when it has to, and never starts a
+        // line with the dot (Round 7): the parts are those the content's dot separates
+        let parts = text.components(separatedBy: "\u{00B7}").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        if parts.count > 1 {
+            MetaLine(parts: parts, separator: " \u{00B7} ", font: small ? DS.eyebrowSmall : DS.eyebrow, color: color,
+                     tracking: tracked ? (small ? spacingSmall : spacing) : 0, caps: true)
+        } else {
+            // drawn in capitals, read as written: VoiceOver gets the words in their own case
+            Text(text.uppercased())
+                .font(small ? DS.eyebrowSmall : DS.eyebrow)
+                .kerning(tracked ? (small ? spacingSmall : spacing) : 0)
+                .foregroundStyle(color)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(text)
+        }
     }
 }
 
-/// A plain caps label over a group (YOUR STEPS, ANSWERS, GOES WITH).
+/// A mono caps label over a group (YOUR STEPS, ANSWERS, GOES WITH): the one section header, on a plain page and,
+/// as ListHeader, on a system list.
 struct SectionLabel: View {
     let text: String
     var tracked = true
-    @ScaledMetric(relativeTo: .footnote) private var spacing: CGFloat = 0.52
+    @ScaledMetric(relativeTo: .caption) private var spacing: CGFloat = 0.96
 
     var body: some View {
         Text(text.uppercased())
             .font(DS.sectionLabel)
             .kerning(tracked ? spacing : 0)
             .foregroundStyle(Palette.fg2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(text)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -96,12 +229,13 @@ struct ExpandableText: View {
     var body: some View {
         let collapsible = short.map { ReadMore.worthIt(shown: $0, full: full) } ?? false
         VStack(alignment: .leading, spacing: 0) {
-            Text(collapsible && !open ? keepWhole(short ?? full) : full).font(font).foregroundStyle(color).lineSpacing(lineSpacing)
+            // the short text keeps its last two words together, so it never ends on a one-word line (Round 7)
+            Text(collapsible && !open ? noOrphan(keepWhole(short ?? full)) : full).font(font).foregroundStyle(color).lineSpacing(lineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(identifier)
             if collapsible {
                 Button { open.toggle() } label: {
-                    Text(open ? "Show Less" : moreLabel).font(DS.link).foregroundStyle(Palette.link)
+                    Text(open ? "Show Less" : moreLabel).font(DS.link).foregroundStyle(Palette.accent)
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -111,9 +245,10 @@ struct ExpandableText: View {
     }
 }
 
-/// A card: the surface colour, a 1-point hairline and the card radius (12 to 16 in the mockups).
+/// A card (Round 7: the one secondary card): the card fill, a 1-point hairline and the card corner. A small tile or a
+/// block inside a card passes the inset corner.
 extension View {
-    func card(radius: CGFloat = 14, fill: Color = Palette.bg2, stroke: Color = Palette.line) -> some View {
+    func card(radius: CGFloat = Radius.card, fill: Color = Palette.bg2, stroke: Color = Palette.line) -> some View {
         background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(stroke, lineWidth: 1))
     }
@@ -135,9 +270,9 @@ struct StatTile: View {
             // one line by the row's arrangement (StatTileRow), never by a line limit, so the value scales in full
             Text(value).font(DS.tileValue).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(10)
+        .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: 12)
+        .card(radius: Radius.inset)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("stat-tile-\(label.lowercased())")
     }
@@ -226,9 +361,78 @@ struct Pill: View {
     }
 }
 
+/// A row of chips that scrolls sideways (Round 7, rule 5: anything cut off shows that it scrolls). Where there are
+/// more chips than the row shows, its last points fade into the ground it sits on under a small mark, so a chip the
+/// edge cuts is plainly one of more; the last chip scrolls clear of the fade. The row keeps to its container's inset:
+/// let out past it with a negative padding (to run to a card's edge), the scroll view no longer scrolled to a chip
+/// that a UI test asked for, and a mask did the same. The fade is an overlay in the ground's colour.
+struct ChipRow<Chips: View>: View {
+    /// The colour under the row: the card's fill, or the page's.
+    var ground: Color = Palette.bg2
+    @ViewBuilder var chips: Chips
+    @State private var content: CGFloat = 0
+    @State private var room: CGFloat = 0
+    @State private var atEnd = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // at the accessibility sizes one chip can be wider than the row: the chips wrap onto lines instead, all in view
+        if typeSize.isAccessibilitySize {
+            FlowLayout(spacing: 8) { chips }
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
+        // more chips than the row shows, and the reader has not scrolled to the last of them
+        let more = content > room + 1 && !atEnd
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) { chips }
+                .padding(.trailing, 44)
+                .background(GeometryReader { g in Color.clear.preference(key: ChipRowWidth.self, value: g.size.width - 44) })
+        }
+        .onPreferenceChange(ChipRowWidth.self) { content = $0 }
+        .background(GeometryReader { g in Color.clear.onAppear { room = g.size.width }.onChange(of: g.size.width) { _, w in room = w } })
+        .trackingEnd($atEnd)
+        .overlay(alignment: .trailing) {
+            if more {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing).frame(width: 28)
+                    // clear ground for the mark, so it never sits on a chip's words
+                    ground.frame(width: 16).overlay {
+                        Image(systemName: "chevron.compact.right").font(.body.weight(.semibold)).foregroundStyle(Palette.fg2)
+                    }
+                }
+                .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+private struct ChipRowWidth: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+private extension View {
+    /// Whether a sideways scroll view has reached its end (iOS 18 and later; before that the mark stays).
+    @ViewBuilder func trackingEnd(_ atEnd: Binding<Bool>) -> some View {
+        if #available(iOS 18.0, *) {
+            onScrollGeometryChange(for: Bool.self) { g in g.contentOffset.x + g.containerSize.width >= g.contentSize.width - 12 } action: { _, now in
+                atEnd.wrappedValue = now
+            }
+        } else {
+            self
+        }
+    }
+}
+
 /// Wraps its children onto as many lines as they need, left to right.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
+    /// The space between lines; the spacing between items where none is given.
+    var lineSpacing: CGFloat?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = layout(proposal.width ?? .infinity, subviews)
@@ -246,7 +450,7 @@ struct FlowLayout: Layout {
         for sv in subviews {
             var s = sv.sizeThatFits(.unspecified)
             s.width = min(s.width, width)
-            if x > 0 && x + s.width > width { x = 0; y += line + spacing; line = 0 }
+            if x > 0 && x + s.width > width { x = 0; y += line + (lineSpacing ?? spacing); line = 0 }
             if s.width == width { s.height = sv.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
             out.append(CGRect(x: x, y: y, width: s.width, height: s.height))
             x += s.width + spacing
@@ -271,7 +475,7 @@ struct ProgressRing: View {
             Circle().stroke(Palette.line, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: total == 0 ? 0 : CGFloat(done) / CGFloat(total))
-                .stroke(Palette.secMaps, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(Palette.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text("\(done)/\(total)").font(DS.ring).foregroundStyle(Palette.fg).minimumScaleFactor(0.6).lineLimit(1)
                 .padding(lineWidth)
@@ -291,12 +495,12 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(font)
-            .foregroundStyle(Palette.onSecMaps)
+            .foregroundStyle(Palette.onAccent)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: minHeight)
-            .background(Palette.secMaps, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
             .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
@@ -333,7 +537,7 @@ struct TabBar: View {
             ForEach(Array(AppTab.allCases.enumerated()), id: \.element) { i, tab in
                 Button { selection = tab } label: {
                     VStack(spacing: 2) {
-                        Icon(tab.icon, size: 24, color: selection == tab ? Palette.secMaps : Palette.fg2, relativeTo: .caption)
+                        Icon(tab.icon, size: 24, color: selection == tab ? Palette.accent : Palette.fg2, relativeTo: .caption)
                         // one line, a little smaller where five labels are tight (Lensatic 2.0: "Frameworks" is the longest),
                         // never broken inside a word
                         Text(tab.title).font(DS.tab).lineLimit(1).minimumScaleFactor(0.7)
@@ -341,7 +545,7 @@ struct TabBar: View {
                     // as the system's tab bars do: the labels stop growing at the largest standard size, and a long
                     // press at the accessibility sizes shows the tab in the large content viewer
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .foregroundStyle(selection == tab ? Palette.secMaps : Palette.fg2)
+                    .foregroundStyle(selection == tab ? Palette.accent : Palette.fg2)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
                 }
@@ -473,7 +677,7 @@ struct ListRow: View {
     let title: String
     var subtitle: String?
     var icon: IconName?
-    var iconColor: Color = Palette.secMaps
+    var iconColor: Color = Palette.fg
     var highlighted = false
     /// A short value beside the title (the Welcome screen's step count, content release 1.0.1).
     var detail: String?
@@ -490,7 +694,7 @@ struct ListRow: View {
                 HStack {
                     if let icon { Icon(icon, size: 28, color: iconColor, lineWidth: 1.8) }
                     Spacer()
-                    Icon(.chevronRight, size: 18, color: Palette.fg2)
+                    Chevron()
                 }
                 Text(title).font(DS.rowTitle).foregroundStyle(Palette.fg)
                 if let subtitle { Text(subtitle).font(DS.caption).foregroundStyle(Palette.fg2) }
@@ -500,8 +704,8 @@ struct ListRow: View {
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 16)
             .padding(.vertical, verticalPadding)
-            .card(radius: 14, stroke: highlighted ? Palette.secMaps : Palette.line)
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .card(stroke: highlighted ? Palette.accent : Palette.line)
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card))
         } else {
             standard
         }
@@ -510,25 +714,23 @@ struct ListRow: View {
     private var standard: some View {
         HStack(spacing: 14) {
             if let icon { Icon(icon, size: 28, color: iconColor, lineWidth: 1.8) }
+            // the title has the row's width to itself; the value joins the line under it (Round 7: beside the title it
+            // broke "Department of War Component" in two on every phone)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(title).font(DS.rowTitle).foregroundStyle(Palette.fg)
-                    if let detail {
-                        Spacer(minLength: 4)
-                        Text(detail).font(DS.caption).foregroundStyle(Palette.fg2).fixedSize()
-                    }
+                Text(noOrphan(title)).font(DS.rowTitle).foregroundStyle(Palette.fg).accessibilityLabel(title)
+                if subtitle != nil || detail != nil {
+                    MetaLine(parts: [subtitle, detail].compactMap { $0 }, separator: " \u{00B7} ", font: DS.caption)
                 }
-                if let subtitle { Text(subtitle).font(DS.caption).foregroundStyle(Palette.fg2) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading)
-            Icon(.chevronRight, size: 18, color: Palette.fg2)
+            Chevron()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, verticalPadding)
         .frame(minHeight: 44)
-        .card(radius: 14, stroke: highlighted ? Palette.secMaps : Palette.line)
-        .contentShape(RoundedRectangle(cornerRadius: 14))
+        .card(stroke: highlighted ? Palette.accent : Palette.line)
+        .contentShape(RoundedRectangle(cornerRadius: Radius.card))
     }
 }
 
@@ -545,7 +747,7 @@ struct ScreenHeader<Trailing: View>: View {
             : AnyLayout(HStackLayout(alignment: .bottom))
         layout {
             VStack(alignment: .leading, spacing: 4) {
-                if let eyebrow { Eyebrow(text: eyebrow) }
+                if let eyebrow { Eyebrow(text: eyebrow, color: Palette.accent) }
                 Text(title).font(DS.largeTitle).foregroundStyle(Palette.fg).accessibilityAddTraits(.isHeader)
             }
             if !typeSize.isAccessibilitySize { Spacer(minLength: 12) }
@@ -560,34 +762,40 @@ extension ScreenHeader where Trailing == EmptyView {
     }
 }
 
-// MARK: native screens (content release 1.0.1, section 7: Library and Explore)
+// MARK: the scale by text style, cards, tiles and rows
 
 extension DS {
-    /// The system's Dynamic Type text styles (section 7.4): Library, Explore and the screens Explore owns set their list text
-    /// with these and no point sizes of their own, as Settings and Files do; the brand's faces stay on the large titles and
-    /// the hero cards' mono kickers.
-    static func style(_ style: Font.TextStyle) -> Font {
+    /// The scale by Dynamic Type text style (Round 7): IBM Plex Sans at the system's own size for the style, so a screen
+    /// names a role (headline, body, subheadline, footnote) and gets the one face. Until Round 7 this returned the
+    /// system's face, and Home set its card titles in one family under a tagline in the other.
+    static func style(_ style: Font.TextStyle, _ weight: Font.Weight = .regular) -> Font {
+        let strong = weight == .semibold || weight == .bold || weight == .heavy
         switch style {
-        case .largeTitle: return .largeTitle.weight(.bold)
-        case .title: return .title.weight(.bold)
-        case .title2: return .title2.weight(.bold)
-        case .title3: return .title3.weight(.semibold)
-        default: return .system(style)
+        case .largeTitle: return font(Typo.sansBold, 34, .largeTitle)
+        case .title: return font(Typo.sansBold, 28, .title)
+        case .title2: return font(Typo.sansBold, 22, .title2)
+        case .title3: return font(Typo.sansBold, 20, .title3)
+        case .headline: return font(Typo.sansSemi, 17, .headline)
+        case .body: return font(strong ? Typo.sansSemi : Typo.sans, 17, .body)
+        case .callout: return font(strong ? Typo.sansSemi : Typo.sans, 16, .callout)
+        case .subheadline: return font(strong ? Typo.sansSemi : Typo.sans, 15, .subheadline)
+        case .footnote: return font(strong ? Typo.sansSemi : Typo.sans, 13, .footnote)
+        case .caption: return font(strong ? Typo.sansSemi : Typo.sans, 12, .caption)
+        default: return font(strong ? Typo.sansSemi : Typo.sans, 12, .caption)
         }
     }
 }
 
-/// The one card style (section 7.2): its radius and padding on the app's card fill, with a hairline. A hero card may carry
-/// its section's tint: a flat wash over the fill and the tint in its hairline. The wash is light enough (7%, build 6) that
-/// the section's own colour, the secondary text and a link all keep 4.5:1 on it in light and dark; at the 30% build 5 used,
-/// the section's eyebrow fell to 3.5:1 on its own tint. It is flat, not a gradient: under several lines of small text a
-/// gradient gives the accessibility audit a background of many near-equal shades, and it reported text that measures 7:1
-/// from the simulator's pixels as failing.
+/// The one card style (Round 7): the card fill, a hairline and the card corner, with 16 points inside. The hero, at
+/// most one a screen, adds a light wash of the accent and the accent in its hairline. The wash is light enough (7%)
+/// that the accent, the secondary text and the text all keep 4.5:1 on it in light and dark, and it is flat, not a
+/// gradient: under several lines of small text a gradient gives the accessibility audit a ground of many near-equal
+/// shades, and it reported text that measures 7:1 from the simulator's pixels as failing.
 struct LxCard: ViewModifier {
-    var radius: CGFloat = 18
-    var tint: Color?
-    /// The space inside the card: 16 points, or less up and down where a card is one compact row (Home's countdown on a phone).
+    var hero = false
+    /// The space inside the card: 16 points, or less up and down where a card is one compact row.
     var vertical: CGFloat = 16
+    var radius: CGFloat = Radius.card
 
     // the modifier's content type spelled out: the app's own Content (the content model) shadows the protocol's name
     func body(content: _ViewModifier_Content<LxCard>) -> some View {
@@ -597,12 +805,11 @@ struct LxCard: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-                // the app's card fill and hairline, as .card() and the list rows (lxRows) draw them
                 ZStack {
                     shape.fill(Palette.bg2)
-                    if let tint {
-                        shape.fill(tint.opacity(0.07))
-                        shape.strokeBorder(tint.opacity(0.45), lineWidth: 1)
+                    if hero {
+                        shape.fill(Palette.accent.opacity(0.07))
+                        shape.strokeBorder(Palette.accent.opacity(0.45), lineWidth: 1)
                     } else {
                         shape.strokeBorder(Palette.line, lineWidth: 1)
                     }
@@ -613,98 +820,61 @@ struct LxCard: ViewModifier {
 }
 
 extension View {
-    /// The one card style (LxCard).
-    func lxCard(radius: CGFloat = 18, tint: Color? = nil, vertical: CGFloat = 16) -> some View {
-        modifier(LxCard(radius: radius, tint: tint, vertical: vertical))
+    /// The one card style (LxCard): secondary by default, the hero where the screen has one.
+    func lxCard(hero: Bool = false, vertical: CGFloat = 16, radius: CGFloat = Radius.card) -> some View {
+        modifier(LxCard(hero: hero, vertical: vertical, radius: radius))
     }
 }
 
-extension LxCard {
-    /// The radius of a hero card that sits in a system list's row (Home's doors, the iPad's stack). From iOS 26 the
-    /// inset-grouped list rounds its rows by 26 points and clips what is inside them, so a card with a smaller corner lost
-    /// its hairline at the row's corners (the fresh-eyes review of build 6, finding 7). There the card takes the corner
-    /// that, with the row's own inset, meets the list's; before iOS 26 the list's corner is the smaller one and the card
-    /// keeps its own.
-    static func inList(_ own: CGFloat, inset: CGFloat = 0) -> CGFloat {
-        if #available(iOS 26.0, *) { return max(own, 26 - inset) }
-        return own
-    }
-}
-
-/// A row's icon tile, as Settings draws them (section 7.3): a white SF Symbol on a tint in a 30-point rounded square,
-/// scaled with the row's text.
+/// A glyph tile (Round 7): an SF Symbol in the text colour on the inset surface, 32 points and growing with the text to
+/// 44. A section, a reference row and a framework are each told apart by the symbol and the name beside it, never by a
+/// colour of their own. The hero's tile is the accent.
 struct IconTile: View {
     let symbol: String
-    let tint: Color
-    @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 30
+    var prominent = false
+    var base: CGFloat = 32
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     var body: some View {
-        // grows with the text up to 44 points, as Settings' tiles do, so the row's words keep the width
-        let side = min(scaled, 44)
+        let side = min(base * scale, max(44, base))
         Image(systemName: symbol)
             .font(.subheadline.weight(.semibold))
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .foregroundStyle(.white)
+            .foregroundStyle(prominent ? Palette.onAccent : Palette.fg)
             .frame(width: side, height: side)
-            .background(tint, in: RoundedRectangle(cornerRadius: side * 0.24, style: .continuous))
+            .background(prominent ? Palette.accent : Palette.bg3, in: RoundedRectangle(cornerRadius: side * 0.26, style: .continuous))
+            .overlay {
+                if !prominent { RoundedRectangle(cornerRadius: side * 0.26, style: .continuous).strokeBorder(Palette.line, lineWidth: 1) }
+            }
             .accessibilityHidden(true)
     }
 }
 
-/// The SF Symbols the native rows use (section 7.3), each on the deployment target (iOS 17), with the tint of its tile.
+/// The SF Symbols of the sections and the reference rows, each on the deployment target (iOS 17).
 enum RowIcon {
-    static let glossary = ("character.book.closed.fill", Color.blue)
-    static let sources = ("checkmark.seal.fill", Color.green)
-    static let changes = ("clock.arrow.circlepath", Color.orange)
-    static let matrix = ("square.grid.3x3.fill", Color.indigo)
-    static let aiColumn = ("cpu", Color.purple)
-    /// Home (build 6): the three doors, each in its section's own system tint, and the two About rows.
-    static let maps = ("signpost.right.fill", Color.teal)
-    static let guide = ("map.fill", Color.green)
-    static let playbook = ("star.fill", Color.purple)
-    static let story = ("location.north.circle.fill", Color.teal)
-    static let about = ("info.circle.fill", Color.gray)
+    static let glossary = "character.book.closed.fill"
+    static let sources = "checkmark.seal.fill"
+    static let changes = "clock.arrow.circlepath"
+    static let matrix = "square.grid.3x3.fill"
+    static let aiColumn = "cpu"
+    static let adversary = "exclamationmark.shield.fill"
+    static let widget = "timer"
+    static let frameworks = "square.stack.3d.up.fill"
+    static let maps = "signpost.right.fill"
+    static let guide = "map.fill"
+    static let playbook = "star.fill"
+    static let story = "location.north.circle.fill"
+    static let about = "info.circle.fill"
 
     /// The five layers, top to bottom: outcomes, definition, target state, controls, verification.
-    static func layer(_ order: Int) -> (String, Color) {
+    static func layer(_ order: Int) -> String {
         switch order {
-        case 1: return ("target", .teal)
-        case 2: return ("book.closed.fill", .blue)
-        case 3: return ("chart.bar.fill", .indigo)
-        case 4: return ("slider.horizontal.3", .orange)
-        default: return ("checkmark.shield.fill", .green)
+        case 1: return "target"
+        case 2: return "book.closed.fill"
+        case 3: return "chart.bar.fill"
+        case 4: return "slider.horizontal.3"
+        default: return "checkmark.shield.fill"
         }
-    }
-}
-
-/// A hero card on Library (6.19): the section's tint as a soft gradient, an icon tile, a mono caps kicker (the brand's
-/// eyebrow, on hero cards only), the title, a thin progress bar and one progress line.
-struct GuideCard: View {
-    let symbol: String
-    let tint: Color
-    /// The icon tile's colour: the system's own, as Settings' tiles are, so the white symbol keeps its contrast in both looks.
-    var tile: Color = .blue
-    let kicker: String
-    let title: String
-    let progress: Double
-    let line: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            IconTile(symbol: symbol, tint: tile)
-            VStack(alignment: .leading, spacing: 4) {
-                Eyebrow(text: kicker, color: tint, small: true)
-                Text(title).font(DS.style(.headline)).foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-            ProgressView(value: min(max(progress, 0), 1)).tint(tint).accessibilityHidden(true)
-            Text(line).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
-        }
-        .multilineTextAlignment(.leading)
-        .frame(maxHeight: .infinity, alignment: .topLeading)
-        .lxCard(radius: 18, tint: tint)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -722,46 +892,77 @@ struct PDFTag: View {
     }
 }
 
-/// A list section's header or footer text in the system's style, coloured fg-2 (content release 1.0.1): the system's
-/// secondary label on the grouped background falls just short of 4.5:1, which the accessibility audit holds to.
+/// A system list section's header (Round 7): the one mono caps section label, as SectionLabel draws it on a plain page.
+/// VoiceOver reads the words as written.
+struct ListHeader: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    @ScaledMetric(relativeTo: .caption) private var spacing: CGFloat = 0.96
+
+    var body: some View {
+        Text(text.uppercased()).font(DS.sectionLabel).kerning(spacing).foregroundStyle(Palette.fg2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(text)
+    }
+}
+
+/// A list section's footer, or a note under a header: the footnote style in the secondary text colour (the system's
+/// secondary label on the app's ground falls just short of 4.5:1, which the accessibility audit holds to).
 struct ListNote: View {
     let text: String
     init(_ text: String) { self.text = text }
 
-    var body: some View { Text(text).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true) }
+    var body: some View { Text(text).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true) }
 }
 
-/// A list row as Settings draws one (section 7.3): an icon tile, the title, an optional line under it, and a value at the
-/// trailing edge; at the accessibility sizes the value moves under the title, so a long word never breaks.
+/// A list row: a glyph tile, the title, an optional line under it, and a value at the trailing edge; at the
+/// accessibility sizes the value moves under the title, so a long word never breaks.
 struct TileRow: View {
-    let icon: (String, Color)
+    let icon: String
     let title: String
-    /// Secondary text under the title: a layer's short question on the stack (Ken's ruling, 7 November 2026).
+    /// The one subtitle style under the title: a layer's short question on the stack, a row's status.
     var subtitle: String?
+    /// A count or a fact on a line of its own under the subtitle (the stack's "2 frameworks"): where a row's title is
+    /// long, a value beside it would squeeze the title into a narrow column, so it goes under instead (Round 7).
+    var detail: String?
+    /// A short mark under that, in the accent (On your path).
     var note: String?
-    var noteColor: Color = Palette.secMaps
+    /// A short value at the trailing edge, for rows whose titles are short (Glossary, 106 terms). It sits beside the
+    /// words only where the title and the subtitle each fit on one line beside it; otherwise it goes under them.
     var value: String?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
-            IconTile(symbol: icon.0, tint: icon.1)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(DS.style(.body)).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-                if let subtitle {
-                    Text(subtitle).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+        // at the accessibility sizes the tile sits above the words, which keep the row's width, so a long word never
+        // breaks inside itself (Round 7: "Communicati-on" beside the tile)
+        (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
+            IconTile(symbol: icon)
+            if let value, !typeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 12) {
+                        words(oneLine: true)
+                        Spacer(minLength: 0)
+                        Text(value).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize()
+                    }
+                    words(oneLine: false, under: value)
                 }
-                if let note { Text(note).font(DS.style(.footnote)).foregroundStyle(noteColor).fixedSize(horizontal: false, vertical: true) }
-                if typeSize.isAccessibilitySize, let value {
-                    Text(value).font(DS.style(.body)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .layoutPriority(1)
-            if !typeSize.isAccessibilitySize, let value {
-                // a short value ("93 terms") keeps its own width; the title wraps beside it
-                Text(value).font(DS.style(.body)).foregroundStyle(Palette.fg2).fixedSize()
+            } else {
+                words(oneLine: false, under: value)
             }
         }
+    }
+
+    private func words(oneLine: Bool, under: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(DS.style(.body)).foregroundStyle(Palette.fg).fixedSize(horizontal: oneLine, vertical: true)
+            if let subtitle {
+                Text(subtitle).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: oneLine, vertical: true)
+            }
+            if let detail { Text(detail).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: oneLine, vertical: true) }
+            if let note { Text(note).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent).fixedSize(horizontal: oneLine, vertical: true) }
+            if let under { Text(under).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: oneLine ? nil : .infinity, alignment: .leading)
+        .multilineTextAlignment(.leading)
     }
 }

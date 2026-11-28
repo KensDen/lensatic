@@ -96,7 +96,7 @@ struct FigureZoom: View {
                 .accessibilityValue(figure.description)
                 .accessibilityAddTraits(.isImage)
             Button { dismiss() } label: {
-                Text("Done").font(DS.button).foregroundStyle(Palette.link)
+                Text("Done").font(DS.button).foregroundStyle(Palette.accent)
                     .padding(.horizontal, 16).frame(minHeight: 44)
                     .background(Palette.bg2, in: Capsule())
             }

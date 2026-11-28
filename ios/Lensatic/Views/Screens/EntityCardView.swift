@@ -42,12 +42,12 @@ struct EntityCardView: View {
                     }
                     // at the accessibility sizes the mark sits above the name, so a long word never breaks
                     (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 14))) {
-                        Icon(.shieldCheck, size: 30, color: Palette.secMaps, lineWidth: 1.8)
-                            .frame(width: 56, height: 56)
+                        Icon(.shieldCheck, size: 28, color: Palette.fg, lineWidth: 1.8)
+                            .frame(width: 52, height: 52)
                             .background(Palette.bg3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.secMaps, lineWidth: 1))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.line, lineWidth: 1))
                         VStack(alignment: .leading, spacing: 2) {
-                            Eyebrow(text: facts.eyebrow, small: true)
+                            Eyebrow(text: facts.eyebrow, color: Palette.accent, small: true)
                             Text(e.displayName).font(DS.cardTitle).foregroundStyle(Palette.fg)
                                 .accessibilityAddTraits(.isHeader)
                                 .accessibilityIdentifier("card-title")
@@ -62,17 +62,17 @@ struct EntityCardView: View {
                     if let f = model.frameworks.framework(forEntity: e.id) {
                         Button { model.show(.framework(f.id)) } label: {
                             HStack(spacing: 12) {
-                                FrameworkTile(framework: f, base: 30)
+                                FrameworkTile(framework: f)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(model.frameworks.label("inFrameworks")).font(DS.style(.body)).foregroundStyle(.primary)
+                                    Text(model.frameworks.label("inFrameworks")).font(DS.style(.body)).foregroundStyle(Palette.fg)
                                     Text(f.nodes.isEmpty ? f.kind : FrameworkCard.sizeShort(f)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                                Chevron()
                             }
                             .frame(minHeight: 44)
                             .padding(.vertical, -8)
-                            .lxCard(radius: 14)
+                            .lxCard()
                         }
                         .buttonStyle(.plain)
                         .accessibilityElement(children: .combine)
@@ -94,10 +94,10 @@ struct EntityCardView: View {
                         }
                     }
                     if showType, let meaning = facts.typeMeaning {
-                        Text(meaning).font(DS.style(.subheadline)).foregroundStyle(.primary)
+                        Text(meaning).font(DS.style(.subheadline)).foregroundStyle(Palette.fg)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.vertical, -4)
-                            .lxCard(radius: 12)
+                            .lxCard()
                             .padding(.top, -8)
                             .accessibilityIdentifier("type-meaning")
                     }
@@ -105,17 +105,16 @@ struct EntityCardView: View {
                     // card style under a header in the system's type
                     if let answers = facts.answers {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(answers.label).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).accessibilityAddTraits(.isHeader)
-                            Text(answers.text).font(DS.style(.callout)).foregroundStyle(.primary)
+                            SectionLabel(text: answers.label)
+                            Text(answers.text).font(DS.style(.callout)).foregroundStyle(Palette.fg)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        .lxCard(radius: 14)
+                        .lxCard()
                     }
                     let goes = model.store.goesWith(e.id)
                     if !goes.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Goes With").font(DS.style(.footnote)).foregroundStyle(Palette.fg2).padding(.leading, 16)
-                                .accessibilityAddTraits(.isHeader)
+                            SectionLabel(text: "Goes With").padding(.leading, 16)
                             // chips, so every entry it goes with is in view above the card's foot (as rows, two showed
                             // where four chips had: the fresh-eyes review of build 6, finding 14), inside the one card
                             FlowLayout {
@@ -126,7 +125,7 @@ struct EntityCardView: View {
                                 }
                             }
                             .padding(.vertical, -8)
-                            .lxCard(radius: 14)
+                            .lxCard()
                         }
                     }
                     if typeSize.isAccessibilitySize { footer(e, facts).padding(.horizontal, -20) }
@@ -134,6 +133,9 @@ struct EntityCardView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 .padding(.bottom, 16)
+                // as every plain page: a column of at most 720 points, centred on the iPad (Round 7)
+                .frame(maxWidth: 720, alignment: .leading)
+                .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
         .hardTopEdge()
@@ -160,15 +162,17 @@ struct EntityCardView: View {
             Button { model.sourcesFor = e.id } label: {
                 HStack(spacing: 10) {
                     Icon(facts.statusIcon, size: 20, color: facts.statusColor)
-                    Text(facts.verifiedLine).font(DS.note).foregroundStyle(Palette.fg)
+                    // the line and its date: on one line where they fit, else the date on the next, with no dot left
+                    // hanging at the end of the first (Round 7)
+                    MetaLine(parts: facts.verifiedLine.components(separatedBy: model.store.label("metaSeparator")),
+                             separator: model.store.label("metaSeparator"), font: DS.note, color: Palette.fg)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .multilineTextAlignment(.leading)
                     Icon(.info, size: 20, color: Palette.fg2)
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(minHeight: 44)
-                .card(radius: 12)
+                .card()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -181,6 +185,8 @@ struct EntityCardView: View {
         .padding(.horizontal, 20)
         .padding(.top, 12)
         .padding(.bottom, 12)
+        .frame(maxWidth: 720)
+        .frame(maxWidth: .infinity)
         .background(Palette.bg)
     }
 }
@@ -234,7 +240,7 @@ struct EntityFacts {
         case .verified:
             verifiedLine = "Verified against the source" + (v.verifiedOn.map { "\(sep)\(unbroken(Rules.formatDate($0)))" } ?? "")
             statusIcon = .checkCircle
-            statusColor = Palette.secMaps
+            statusColor = Palette.accent
         case .conflict:
             verifiedLine = "The sources disagree on a detail"
             statusIcon = .info
@@ -265,10 +271,10 @@ struct SourcesSheet: View {
             let v = e.verification
             BottomSheet {
                 HStack {
-                    Text("Where This Comes From").font(DS.style(.title3)).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
+                    Text("Where This Comes From").font(DS.style(.title3)).foregroundStyle(Palette.fg).accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button { model.sourcesFor = nil } label: {
-                        Text("Done").font(DS.style(.body)).foregroundStyle(Palette.link).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        Text("Done").font(DS.style(.body)).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("sources-done")
@@ -278,13 +284,13 @@ struct SourcesSheet: View {
                 HStack(alignment: .center, spacing: 10) {
                     Icon(facts.statusIcon, size: 22, color: facts.statusColor)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.store.content.ui.status[v.status.rawValue] ?? v.status.rawValue).font(DS.style(.headline)).foregroundStyle(.primary)
+                        Text(model.store.content.ui.status[v.status.rawValue] ?? v.status.rawValue).font(DS.style(.headline)).foregroundStyle(Palette.fg)
                         Text(checkLine(v)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                .lxCard(radius: 12)
+                .lxCard()
                 .accessibilityElement(children: .combine)
                 VStack(spacing: 0) {
                     fact(model.store.label("publisher"), e.publisher)
@@ -296,20 +302,20 @@ struct SourcesSheet: View {
                     fact("Format", facts.isPDF ? "PDF" : "Web page")
                 }
                 .padding(.vertical, -16)
-                .lxCard(radius: 12)
+                .lxCard()
                 if let note = e.note {
                     // the short note (content 1.2.19), and the whole note one tap down where the Read More rule holds;
                     // its control reads Full note, so it never reads like the card's own (6.15)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(model.store.label("note")).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).accessibilityAddTraits(.isHeader)
+                        SectionLabel(text: model.store.label("note"))
                         ExpandableText(short: e.shortNote, full: note, font: DS.style(.subheadline), lineSpacing: 2, moreLabel: "Full Note", identifier: "sources-note")
                     }
-                    .lxCard(radius: 12)
+                    .lxCard()
                 }
                 if let url = URL(string: e.url) {
                     Button { Reader.open(url) } label: {
                         HStack(spacing: 8) {
-                            Icon(.doc, size: 18, color: Palette.onSecMaps)
+                            Icon(.doc, size: 18, color: Palette.onAccent)
                             Text(facts.isPDF ? "Open the PDF" : "Open the Web Page")
                         }
                     }
@@ -319,7 +325,7 @@ struct SourcesSheet: View {
                     if let pdf = e.pdf.flatMap(URL.init(string:)) {
                         Button { Reader.open(pdf) } label: {
                             HStack(spacing: 8) {
-                                Text("Open the PDF").font(DS.style(.subheadline)).foregroundStyle(Palette.link)
+                                Text("Open the PDF").font(DS.style(.subheadline)).foregroundStyle(Palette.accent)
                                 PDFTag()
                             }
                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -343,10 +349,10 @@ struct SourcesSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             Button { documentsOpen.toggle() } label: {
                 HStack {
-                    Text("Documents").font(DS.style(.body)).foregroundStyle(.primary)
+                    Text("Documents").font(DS.style(.body)).foregroundStyle(Palette.fg)
                     Spacer()
                     Text("\(docs.count)").font(DS.style(.body)).foregroundStyle(Palette.fg2)
-                    Icon(.chevronRight, size: 14, color: Palette.fg2).rotationEffect(.degrees(documentsOpen ? 90 : 0))
+                    Chevron().rotationEffect(.degrees(documentsOpen ? 90 : 0))
                 }
                 .frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -361,7 +367,7 @@ struct SourcesSheet: View {
                         HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(keepWhole(d.title)).font(DS.style(.subheadline)).foregroundStyle(Palette.link)
+                                Text(keepWhole(d.title)).font(DS.style(.subheadline)).foregroundStyle(Palette.accent)
                                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                                 if d.opensPDF { PDFTag() }
                             }
@@ -369,7 +375,7 @@ struct SourcesSheet: View {
                                 .foregroundStyle(Palette.fg2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2).accessibilityHidden(true)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .padding(.vertical, 8)
@@ -383,7 +389,7 @@ struct SourcesSheet: View {
                     if let pdf = d.pdf.flatMap(URL.init(string:)) {
                         Button { Reader.open(pdf) } label: {
                             HStack(spacing: 8) {
-                                Text("Open the PDF").font(DS.style(.footnote)).foregroundStyle(Palette.link)
+                                Text("Open the PDF").font(DS.style(.footnote)).foregroundStyle(Palette.accent)
                                 PDFTag()
                             }
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -398,7 +404,7 @@ struct SourcesSheet: View {
             }
         }
         .padding(.vertical, -16)
-        .lxCard(radius: 12)
+        .lxCard()
     }
 
     private func checkLine(_ v: Verification) -> String {
@@ -411,7 +417,7 @@ struct SourcesSheet: View {
     /// under the label, so neither is cut.
     private func fact(_ label: String, _ value: String) -> some View {
         (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))) {
-            Text(label).font(DS.style(.body)).foregroundStyle(.primary)
+            Text(label).font(DS.style(.body)).foregroundStyle(Palette.fg)
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             Text(value).font(DS.style(.body)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)

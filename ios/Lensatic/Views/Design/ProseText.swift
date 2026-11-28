@@ -30,7 +30,7 @@ struct ProseText: View {
                 if s == .monoStrong { a.foregroundColor = Palette.accent }
                 if let url = target?.url {
                     a.link = url
-                    a.foregroundColor = Palette.link
+                    a.foregroundColor = Palette.accent
                 }
             case .term(_, let slug, let s):
                 a.font = face(s)

@@ -21,7 +21,7 @@ struct WelcomeView: View {
                         HStack {
                             Spacer()
                             Button { model.changingDoor = false } label: {
-                                Text("Cancel").font(DS.link).foregroundStyle(Palette.link).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                                Text("Cancel").font(DS.link).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("welcome-cancel")
@@ -37,14 +37,14 @@ struct WelcomeView: View {
                         if isFirst {
                             Spacer()
                             Button { model.changingDoor = false } label: {
-                                Text("Cancel").font(DS.link).foregroundStyle(Palette.link).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                                Text("Cancel").font(DS.link).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("welcome-cancel")
                         }
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        Eyebrow(text: AppTab.path.title)  // one name with Home's door and the tab (Round 4)
+                        Eyebrow(text: AppTab.path.title, color: Palette.accent)  // one name with Home's door and the tab (Round 4)
                         Text(model.store.label("homeMapsTitle"))
                             .font(DS.welcomeTitle).foregroundStyle(Palette.fg)
                             .accessibilityAddTraits(.isHeader)
@@ -57,7 +57,7 @@ struct WelcomeView: View {
                             Button { model.choose(door.id) } label: {
                                 ListRow(title: door.shortTitle,
                                         subtitle: keepDesignations(model.plan(door).welcomeLine()),
-                                        icon: door.id.icon, iconColor: door.id.color,
+                                        icon: door.id.icon,
                                         highlighted: isChange && model.progress.door == door.id,
                                         detail: model.plan(door).welcomeCount(labels: model.store.content.ui.labels), verticalPadding: 6)
                             }
@@ -83,7 +83,7 @@ struct WelcomeView: View {
         }
         .background(GridGround())
         .accessibilityIdentifier("welcome")
-        .sheet(isPresented: $showStory) { StorySheet().environment(model).tint(Palette.link) }
+        .sheet(isPresented: $showStory) { StorySheet().environment(model).tint(Palette.accent) }
     }
 }
 
@@ -105,7 +105,7 @@ struct MarkTile: View {
             .renderingMode(.template)
             .scaledToFit()
             .frame(width: mark, height: mark)
-            .foregroundStyle(dark ? Palette.tileFg : Palette.secGuides)
+            .foregroundStyle(dark ? Palette.tileFg : Palette.accent)
             .frame(width: side, height: side)
             .background(dark ? Palette.tileBg : Palette.bg2, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(dark ? Palette.lineStrong : Palette.line, lineWidth: 1))
@@ -119,7 +119,8 @@ extension Door.ID {
     /// (civilian agencies first) for the map's own trailheads.
     static let welcomeOrder: [Door.ID] = [.dow, .federalCivilian, .defenseContractor, .cloudProvider, .stateLocal, .industryAcademia]
 
-    /// Each trailhead's mark on the welcome screen, as the mockup draws it; the colours only mark, the name says it.
+    /// Each trailhead's mark on the welcome screen, as the mockup draws it, in the text colour (Round 7: the name says
+    /// which is which).
     var icon: IconName {
         switch self {
         case .dow: return .shield
@@ -128,17 +129,6 @@ extension Door.ID {
         case .cloudProvider: return .layers
         case .stateLocal: return .landmark
         case .industryAcademia: return .globe
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .dow: return Palette.secMaps
-        case .federalCivilian: return Palette.accent
-        case .defenseContractor: return Palette.secGuides
-        case .cloudProvider: return Palette.link
-        case .stateLocal: return Palette.accent
-        case .industryAcademia: return Palette.secPurple
         }
     }
 }
