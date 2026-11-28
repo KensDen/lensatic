@@ -11,6 +11,9 @@ struct FrameworksView: View {
     /// the detail pane shows, the pick is marked, and Browse is always the compact list.
     var pane = false
 
+    /// The jump row opened to every group, wrapped onto lines.
+    @State private var allGroups = false
+
     /// Open a screen from the list: pushed on a phone; in the sidebar, picked for the detail pane.
     private func open(_ nav: Nav) {
         if pane { model.selectPane(nav) } else { model.push(nav) }
@@ -74,47 +77,58 @@ struct FrameworksView: View {
     }
 
     /// The groups as a row that scrolls sideways: a tap brings that group's cards to the top, so the eleventh card is
-    /// one tap away and not three screens down.
-    private func jumpRow(_ proxy: ScrollViewProxy) -> some View {
+    /// one tap away and not three screens down. The row ends in a button that stays put and opens every group in
+    /// place, wrapped onto lines, so the row shows that it is a part of more at every text size, whether or not a chip
+    /// happens to be cut by the fade (Round 7, the fresh-eyes review, second pass).
+    @ViewBuilder private func jumpRow(_ proxy: ScrollViewProxy) -> some View {
         let L = model.frameworks
         let groups = L.catalog.groups.filter { !L.frameworks(in: $0.id).isEmpty }
-        return ChipRow(ground: Palette.bg) {
-                ForEach(groups) { g in
-                    Button {
-                        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("group-\(g.id)", anchor: .top) }
-                    } label: {
-                        Text(g.name).font(DS.chip).foregroundStyle(Palette.fg)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
-                            .background(Palette.bg3, in: Capsule())
-                            .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(L.label("jump")) \(g.name)")
-                    .accessibilityIdentifier("frameworks-jump-\(g.id)")
+        Group {
+            if allGroups {
+                FlowLayout(spacing: 8) {
+                    jumpChips(groups, proxy)
+                    jumpToggle
                 }
-        } end: {
-            // every group in a menu, on a chip that stays put: the row says it is a part of more at every text size,
-            // whether or not a chip happens to be cut by the fade (the fresh-eyes review, second pass)
-            Menu {
-                ForEach(groups) { g in
-                    Button(g.name) {
-                        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("group-\(g.id)", anchor: .top) }
-                    }
-                }
-            } label: {
-                Image(systemName: "ellipsis").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .frame(width: 44, height: 44)
-                    .background(Palette.bg3, in: Circle())
-                    .overlay(Circle().strokeBorder(Palette.line, lineWidth: 1))
-                    .contentShape(Circle())
+            } else {
+                ChipRow(ground: Palette.bg) { jumpChips(groups, proxy) } end: { jumpToggle }
             }
-            .accessibilityLabel("All groups")
-            .accessibilityIdentifier("frameworks-jump-all")
         }
         .accessibilityIdentifier("frameworks-jump")
+    }
+
+    private func jumpChips(_ groups: [FrameworkCatalog.Group], _ proxy: ScrollViewProxy) -> some View {
+        let L = model.frameworks
+        return ForEach(groups) { g in
+            Button {
+                withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("group-\(g.id)", anchor: .top) }
+            } label: {
+                Text(g.name).font(DS.chip).foregroundStyle(Palette.fg)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(Palette.bg3, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(L.label("jump")) \(g.name)")
+            .accessibilityIdentifier("frameworks-jump-\(g.id)")
+        }
+    }
+
+    /// Shows every group, or folds them back into one row.
+    private var jumpToggle: some View {
+        Button { allGroups.toggle() } label: {
+            Image(systemName: allGroups ? "chevron.up" : "ellipsis").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .frame(width: 44, height: 44)
+                .background(Palette.bg3, in: Circle())
+                .overlay(Circle().strokeBorder(Palette.line, lineWidth: 1))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("All groups")
+        .accessibilityValue(allGroups ? "Expanded" : "Collapsed")
+        .accessibilityIdentifier("frameworks-jump-all")
     }
 
     /// One column on a phone and at the accessibility sizes, two or three where the width allows.
