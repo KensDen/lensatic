@@ -83,36 +83,31 @@ struct FrameworksView: View {
     @ViewBuilder private func jumpRow(_ proxy: ScrollViewProxy) -> some View {
         let L = model.frameworks
         let groups = L.catalog.groups.filter { !L.frameworks(in: $0.id).isEmpty }
-        Group {
-            if allGroups {
-                FlowLayout(spacing: 8) {
-                    jumpChips(groups, proxy)
-                    jumpToggle
-                }
-            } else {
-                ChipRow(ground: Palette.bg) { jumpChips(groups, proxy) } end: { jumpToggle }
+        if allGroups {
+            FlowLayout(spacing: 8) {
+                ForEach(groups) { jumpChip($0, proxy) }
+                jumpToggle
             }
+        } else {
+            ChipRow(ground: Palette.bg, name: "frameworks-jump", items: groups) { jumpChip($0, proxy, shown: $1) } end: { jumpToggle }
         }
-        .accessibilityIdentifier("frameworks-jump")
     }
 
-    private func jumpChips(_ groups: [FrameworkCatalog.Group], _ proxy: ScrollViewProxy) -> some View {
-        let L = model.frameworks
-        return ForEach(groups) { g in
-            Button {
-                withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("group-\(g.id)", anchor: .top) }
-            } label: {
-                Text(g.name).font(DS.chip).foregroundStyle(Palette.fg)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(Palette.bg3, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(L.label("jump")) \(g.name)")
-            .accessibilityIdentifier("frameworks-jump-\(g.id)")
+    private func jumpChip(_ g: FrameworkCatalog.Group, _ proxy: ScrollViewProxy, shown: Bool = true) -> some View {
+        Button {
+            withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("group-\(g.id)", anchor: .top) }
+        } label: {
+            Text(g.name).font(DS.chip).foregroundStyle(Palette.fg)
+                .shown(shown)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+                .background(Palette.bg3, in: Capsule())
+                .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+                .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(model.frameworks.label("jump")) \(g.name)")
+        .accessibilityIdentifier("frameworks-jump-\(g.id)")
     }
 
     /// Shows every group, or folds them back into one row.

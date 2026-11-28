@@ -337,7 +337,9 @@ struct HomeFrameworks: View {
             // every featured framework in view where the card has the room (the iPad), a row that scrolls on a phone
             // the row ends in a chip that stays put, the way to all of them: it says the row is a part of more, whether
             // or not a chip happens to be cut by the fade
-            if tall { FlowLayout(spacing: 8) { chips } } else { ChipRow { chips } end: { allChip }.accessibilityIdentifier("home-featured") }
+            // (Round 7b: the row shows whole chips only, so on a phone fewer of them, and never half a name)
+            let featured = L.catalog.featured.compactMap { L.byId[$0] }
+            if tall { FlowLayout(spacing: 8) { ForEach(featured) { chip($0) } } } else { ChipRow(name: "home-featured", items: featured) { chip($0, shown: $1) } end: { allChip } }
             if tall { Spacer(minLength: 0) }
             if !compact {
                 // on the iPad the three ways in are a column, which fills the card to the height of the three beside it
@@ -370,30 +372,34 @@ struct HomeFrameworks: View {
         .accessibilityIdentifier("home-frameworks-all")
     }
 
-    /// The featured frameworks as chips, each one tap from Home.
-    @ViewBuilder private var chips: some View {
+    /// A featured framework as a chip, one tap from Home.
+    private func chip(_ f: Framework, shown: Bool = true) -> some View {
         let L = model.frameworks
-        ForEach(L.catalog.featured.compactMap { L.byId[$0] }) { f in
-            Button { model.show(.framework(f.id)) } label: {
-                // Round 4: a chip may carry one short line from the content (FedRAMP rebuilt in 2026, how
-                // ISO/IEC 27001 meets CSF 2.0), for the readers who came for that framework
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(keepDesignations(f.shortName)).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.fg)
-                    if let line = L.catalog.labels["featuredLine.\(f.id)"] {
-                        Text(keepDesignations(line)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
-                            .accessibilityIdentifier("home-framework-line-\(f.id)")
-                    }
+        return Button { model.show(.framework(f.id)) } label: {
+            // Round 4: a chip may carry one short line from the content (FedRAMP rebuilt in 2026, how
+            // ISO/IEC 27001 meets CSF 2.0), for the readers who came for that framework
+            VStack(alignment: .leading, spacing: 0) {
+                Text(keepDesignations(f.shortName)).font(DS.style(.subheadline, .semibold)).foregroundStyle(Palette.fg)
+                if let line = L.catalog.labels["featuredLine.\(f.id)"] {
+                    Text(keepDesignations(line)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                 }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 44)
-                .background(Palette.bg3, in: Capsule())
-                .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
-                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(f.kind)
-            .accessibilityIdentifier("home-framework-\(f.id)")
+            .shown(shown)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(Palette.bg3, in: Capsule())
+            .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+            .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
+        // one element with the words as its label: a chip waiting past the row's fade does not draw its words, and
+        // VoiceOver still reads them
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([f.shortName, L.catalog.labels["featuredLine.\(f.id)"]].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { model.show(.framework(f.id)) }
+        .accessibilityHint(f.kind)
+        .accessibilityIdentifier("home-framework-\(f.id)")
     }
 
     /// A quiet button: the text colour on the inset surface under a control's edge, so it reads as a button and never

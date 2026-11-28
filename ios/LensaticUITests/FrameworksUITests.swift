@@ -37,8 +37,27 @@ extension LensaticUITests {
         XCTAssertTrue(countdown.label.contains("days: Target Level zero trust"), countdown.label)
         XCTAssertTrue(countdown.label.contains("2027"), countdown.label)
         XCTAssertTrue(element("home-frameworks").label.contains("\(Self.frameworkIds.count) frameworks"), element("home-frameworks").label)
-        // a reader's own framework is named on the first screen and is one tap away
-        XCTAssertTrue(element("home-framework-fedramp").isHittable && element("home-framework-iso27001").isHittable)
+        // a reader's own framework is named on the first screen and is one tap away. Round 7b: on a phone the row shows
+        // whole chips only, never half a name, so the second one may be a short drag along the row away
+        XCTAssertTrue(element("home-framework-fedramp").isHittable)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            let row = element("home-featured").frame
+            func whole(_ id: String) -> Bool { let f = element("home-framework-\(id)").frame; return f.minX >= row.minX - 1 && f.maxX <= row.maxX + 1 }
+            XCTAssertTrue(whole("fedramp"), "FedRAMP is whole in the row: \(element("home-framework-fedramp").frame) in \(row)")
+            XCTAssertTrue(element("home-frameworks-all").isHittable, "the way to all of them stays put")
+            if !whole("iso27001") {
+                let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.maxX - 20, dy: row.midY))
+                let to = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.maxX - 120, dy: row.midY))
+                from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+                XCTAssertTrue(whole("iso27001"), "the row rests with ISO/IEC 27001 whole: \(element("home-framework-iso27001").frame) in \(row)")
+                XCTAssertEqual(element("home-framework-iso27001").frame.minX, row.minX, accuracy: 1, "and on its leading edge")
+                XCTAssertTrue(element("home-framework-iso27001").isHittable, "and can be tapped")
+                XCTAssertTrue(element("home-framework-iso27001").label.contains("Complements"), "with its line: \(element("home-framework-iso27001").label)")
+                to.press(forDuration: 0.1, thenDragTo: from, withVelocity: .slow, thenHoldForDuration: 0.3)
+                XCTAssertTrue(whole("fedramp"), "and back")
+            }
+        }
+        XCTAssertTrue(element("home-framework-iso27001").isHittable || UIDevice.current.userInterfaceIdiom == .phone, "on the iPad every chip is in view")
         if UIDevice.current.userInterfaceIdiom == .phone {
             // every door on the first screen, above the tab bar, with nothing scrolled
             for id in ["home-door-playbook", "home-story-play-insiders", "home-story-play-containment", "home-countdown", "home-frameworks", "home-door-maps", "home-door-guide"] {

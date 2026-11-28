@@ -378,76 +378,170 @@ struct Pill: View {
     }
 }
 
-/// A row of chips that scrolls sideways (Round 7, rule 5: anything cut off shows that it scrolls). Where there are
-/// more chips than the row shows, its last points fade into the ground it sits on, so a chip the edge cuts is plainly
-/// one of more; and a row may end in a chip that does not scroll (Home's "All 19"), the plain way to the rest. The row
-/// keeps to its container's inset: let out past it with a negative padding, or under a mask, the scroll view no longer
-/// scrolled to a chip that a UI test asked for. The fade is an overlay in the ground's colour. (A drawn mark at the
-/// edge was tried and read as a stray bracket: the fresh-eyes review.)
-struct ChipRow<Chips: View, End: View>: View {
+/// A row of chips that scrolls sideways (Round 7, rule 5: anything cut off shows that it scrolls). No chip is ever
+/// cut or faded across its own name (Round 7b, Ken's ruling): the row shows the chips that fit whole, and where more
+/// follow it fades after the last whole one, over the gap and the next chip's leading edge and never over a name. A
+/// chip the row cannot show whole is told so and does not draw its words (its builder's second argument), is covered
+/// in the ground's colour, and takes no tap until it has come into view; VoiceOver still reaches it by its label. The
+/// row comes to rest on a chip's leading edge, so that holds at every resting place. A row may end in a chip that does
+/// not scroll (Home's "All 19"), the plain way to the rest. The row keeps to its container's inset: let out past it
+/// with a negative padding, or under a mask, the scroll view no longer scrolled to a chip that a UI test asked for.
+/// (A drawn mark at the edge was tried and read as a stray bracket: the fresh-eyes review.)
+struct ChipRow<Item: Identifiable, Chip: View, End: View>: View {
     /// The colour under the row: the card's fill, or the page's.
     var ground: Color = Palette.bg2
-    @ViewBuilder var chips: Chips
+    /// The scrolling row's accessibility identifier. It is set here, on the scroll view: set on the whole row from
+    /// outside, it replaced the identifier of the chip at the row's end.
+    var name: String?
+    let items: [Item]
+    /// A chip, and whether its words show: false while the row cannot show the chip whole.
+    @ViewBuilder var chip: (Item, Bool) -> Chip
     /// A chip pinned at the row's end, clear of the scrolling ones.
     @ViewBuilder var end: End
-    @State private var content: CGFloat = 0
+    /// Each chip's frame in the row's content, by its place in the row.
+    @State private var frames: [Int: CGRect] = [:]
     @State private var room: CGFloat = 0
-    @State private var atEnd = false
+    @State private var offset: CGFloat = 0
+    @State private var lead: Item.ID?
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Between two chips.
+    private let gap: CGFloat = 8
+    /// From a chip's edge to its name: the fade ends where the next chip's name would begin.
+    private let inset: CGFloat = 14
+    /// The row's own edge, kept clear of a whole chip while more follow, so the fade never touches one.
+    private let edge: CGFloat = 12
 
     var body: some View {
         // at the accessibility sizes one chip can be wider than the row: the chips wrap onto lines instead, all in view
         if typeSize.isAccessibilitySize {
-            FlowLayout(spacing: 8) { chips; end }
+            FlowLayout(spacing: gap) { ForEach(items) { chip($0, true) }; end }
         } else {
-            HStack(spacing: 8) {
+            HStack(spacing: gap) {
                 row
                 end
             }
         }
     }
 
-    private var row: some View {
-        // more chips than the row shows, and the reader has not scrolled to the last of them
-        let more = content > room + 1 && !atEnd
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) { chips }
-                .padding(.trailing, 24)
-                .background(GeometryReader { g in Color.clear.preference(key: ChipRowWidth.self, value: g.size.width - 24) })
+    /// The last chip the row shows whole at this place in its scroll: the last one that ends inside the row, clear of
+    /// the row's edge unless it is the last chip of all. Nil until the row is measured, or when no chip ends in it.
+    private var lastWhole: Int? {
+        guard room > 0, frames.count == items.count, !items.isEmpty else { return nil }
+        let final = items.count - 1
+        return (0...final).last { i in
+            guard let f = frames[i] else { return false }
+            return f.maxX <= offset + room - (i == final ? 0 : edge) + 0.5
         }
-        .onPreferenceChange(ChipRowWidth.self) { content = $0 }
+    }
+
+    /// The room after the last chip that lets the row rest with a chip on its leading edge at its far end too: the
+    /// content ends one row's width after the first chip from which all the rest fit.
+    private var tail: CGFloat {
+        guard let far = stops.last, let end = frames[items.count - 1]?.maxX, end - far <= room + 0.5 else { return 0 }
+        return max(0, far + room - end)
+    }
+
+    /// Where the row may rest: each chip's leading edge, up to the first chip from which all the rest fit.
+    private var stops: [CGFloat] {
+        guard room > 0, frames.count == items.count, let end = frames[items.count - 1]?.maxX else { return [] }
+        let all = (0..<items.count).compactMap { frames[$0]?.minX }
+        guard let far = all.first(where: { end - $0 <= room + 0.5 }) else { return all }
+        return all.filter { $0 <= far }
+    }
+
+    private var row: some View {
+        let last = lastWhole
+        // chips follow the last whole one: the fade starts after it
+        let cut: CGFloat? = last.flatMap { $0 < items.count - 1 ? frames[$0]?.maxX : nil }
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: gap) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                    chip(item, last.map { i <= $0 } ?? true)
+                        // a chip wider than the row wraps its words; it is never cut
+                        .frame(maxWidth: room > 0 ? room : nil, alignment: .leading)
+                        .allowsHitTesting(last.map { i <= $0 } ?? true)
+                        .background(GeometryReader { g in Color.clear.preference(key: ChipFrames.self, value: [i: g.frame(in: .named(ChipFrames.space))]) })
+                }
+            }
+            .scrollTargetLayout()
+            .coordinateSpace(name: ChipFrames.space)
+            .overlay(alignment: .leading) {
+                if let cut {
+                    // in the content, so it moves with the chips: clear over the gap's start, the ground's colour from
+                    // where the next chip's name would begin, and on to the row's end
+                    HStack(spacing: 0) {
+                        LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing).frame(width: gap + inset - 4)
+                        ground.frame(width: 4000)
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .offset(x: cut + 2)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+        }
+        .accessibilityIdentifier(name ?? "")
+        .scrollTargetBehavior(.viewAligned)
+        .contentMargins(.trailing, tail, for: .scrollContent)
+        .onPreferenceChange(ChipFrames.self) { frames = $0 }
         .background(GeometryReader { g in Color.clear.onAppear { room = g.size.width }.onChange(of: g.size.width) { _, w in room = w } })
-        .trackingEnd($atEnd)
+        .trackingOffset($offset, lead: $lead, stops: stops) { id in items.firstIndex { $0.id == id }.flatMap { frames[$0]?.minX } }
         .overlay(alignment: .trailing) {
-            if more {
-                LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing).frame(width: 36)
+            if cut != nil {
+                // the row's own edge: what reaches it while more chips follow is the next chip's leading edge at most
+                LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing).frame(width: edge)
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
     }
 }
 
-extension ChipRow where End == EmptyView {
-    init(ground: Color = Palette.bg2, @ViewBuilder chips: () -> Chips) {
-        self.init(ground: ground, chips: chips, end: { EmptyView() })
+extension View {
+    /// The view, or its room alone: a chip's words while the row cannot show the chip whole. What is not shown is
+    /// not drawn, so nothing reads it as text.
+    @ViewBuilder func shown(_ on: Bool) -> some View {
+        if on { self } else { hidden() }
     }
 }
 
-private struct ChipRowWidth: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+private struct ChipFrames: PreferenceKey {
+    static let space = "chip-row"
+    static let defaultValue: [Int: CGRect] = [:]
+    static func reduce(value: inout [Int: CGRect], nextValue: () -> [Int: CGRect]) { value.merge(nextValue()) { $1 } }
 }
 
 private extension View {
-    /// Whether a sideways scroll view has reached its end (iOS 18 and later; before that the mark stays).
-    @ViewBuilder func trackingEnd(_ atEnd: Binding<Bool>) -> some View {
+    /// How far a sideways scroll view has scrolled. From iOS 18 the scroll view says so itself; before that it is the
+    /// leading edge of the chip the row rests on.
+    @ViewBuilder func trackingOffset<ID: Hashable>(_ offset: Binding<CGFloat>, lead: Binding<ID?>, stops: [CGFloat], minX: @escaping (ID) -> CGFloat?) -> some View {
         if #available(iOS 18.0, *) {
-            onScrollGeometryChange(for: Bool.self) { g in g.contentOffset.x + g.containerSize.width >= g.contentSize.width - 12 } action: { _, now in
-                atEnd.wrappedValue = now
-            }
+            modifier(ChipScroll(offset: offset, stops: stops))
         } else {
-            self
+            scrollPosition(id: lead).onChange(of: lead.wrappedValue) { _, id in offset.wrappedValue = id.flatMap(minX) ?? 0 }
         }
+    }
+}
+
+/// Reads how far the chip row has scrolled, and settles it. A finger's scroll already comes to rest on a chip's
+/// leading edge. A scroll that something else made (VoiceOver bringing a chip into view, a test) can stop anywhere,
+/// so once it is still the row moves on to the next resting place: the chip that was brought into view stays in view,
+/// and no chip is left cut by the row's leading edge.
+@available(iOS 18.0, *)
+private struct ChipScroll: ViewModifier {
+    @Binding var offset: CGFloat
+    let stops: [CGFloat]
+    @State private var position = ScrollPosition(edge: .leading)
+
+    func body(content: _ViewModifier_Content<ChipScroll>) -> some View {
+        content
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: CGFloat.self) { g in (g.contentOffset.x * 2).rounded() / 2 } action: { _, x in offset = x }
+            .onScrollPhaseChange { _, phase in
+                guard phase == .idle, let far = stops.last else { return }
+                let rest = stops.first { $0 >= offset - 1 } ?? far
+                guard abs(rest - offset) > 1 else { return }
+                withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.2)) { position.scrollTo(x: rest) }
+            }
     }
 }
 
