@@ -21,7 +21,7 @@ Not affiliated with NIST, CISA, NSA, Department of War, OMB, or any framework pu
     content/    the map's content: stack.json and its schema
     web/        the map's web page: lensatic.html (built) and src/ (templates, stylesheets, behavior script, mark, photo)
     tools/      the map's build and checks, the hub build, the shared-chrome tool and the umbrella checks
-    ios/        the map's SwiftUI app: project.yml, the generated Xcode project, sources, tests, and store/, its App Store listing
+    ios/        the map's SwiftUI app: project.yml, the generated Xcode project, sources, tests, DESIGN.md, its design system, and store/, its App Store listing
     hub/        the hub's source: the field system's shared stylesheet, site.json, the marks and DESIGN.md
     guides/     Field Guides: zero-trust/, the Zero Trust guide as it publishes (page, PDFs, README, record, LICENSE)
     playbook/   Agentic SecOps, whole: the app, documents, deck, diagrams, its notices and its own battery
