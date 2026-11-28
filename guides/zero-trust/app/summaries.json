@@ -12,6 +12,6 @@
   "qr-federal-civilian": "The federal civilian chain on one page, from EO 14028 to M-22-09 and the CISA maturity model, with goals by pillar, terms and dates.",
   "qr-private-sector": "No federal mandate, so pick your own target: one page on CSF 2.0, NIST SP 800-207, the CISA maturity model and SP 1800-35.",
   "sources": "Every source the guide cites, grouped into the core, each track and the talks, with its publisher, date and link.",
-  "about": "Public edition v2.8.3: what changed in each version, how the guide was built from public sources, and where to ask about reuse."
+  "about": "Public edition v2.8.3: how the guide was built, from public sources only, and where to ask about reusing it."
  }
 }
