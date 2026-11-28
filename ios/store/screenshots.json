@@ -9,8 +9,8 @@
       "file": "01_iPhone-18-Pro_home.png",
       "width": 1206,
       "height": 2622,
-      "sha256": "ad1e3e392af587173a1ca785f26905e4ca5d5d1106003a49ab9cd5db485f50e6",
-      "contentSha256": "9756f4d2b3cad8ff9317a46d1462bd8529bce9e5023d0e4c941e2ce7a7f2be0d"
+      "sha256": "19e1df0e04a38d5c43c56eca08684ad37f4823d659dc28a5b03e0e98c3d5c8b4",
+      "contentSha256": "dd3e1bc60950cfb48161a03a074f1fa95453eaf40846213fd4ee659218d8cd19"
     },
     {
       "order": 2,
@@ -20,8 +20,8 @@
       "file": "02_iPhone-18-Pro_path.png",
       "width": 1206,
       "height": 2622,
-      "sha256": "769fa8b1b77fbbc071afb7c42c197ae3a31ce2757512ba3b8cac5bef54654c36",
-      "contentSha256": "edf69f02f15c96e13b2e19d3dc71102f1e59c85f059370389300a0e3f5889078"
+      "sha256": "00d79e5eafe13a9d1771ed799f6b01326585c6e8bb2e3cda2e771ec888bb9a86",
+      "contentSha256": "0f32b0c9a36868418ff99d9128ebe820c93bd7857780df92c0ed6622530d7419"
     },
     {
       "order": 3,
@@ -31,8 +31,8 @@
       "file": "03_iPhone-18-Pro_frameworks.png",
       "width": 1206,
       "height": 2622,
-      "sha256": "fc4785249193743d65d6562399f43faa8534de2790c4bf5a420a4116eb5ccd95",
-      "contentSha256": "c6410d70181a5f9ded77eb5dfc4568f981bd91b4fff154d0bb91db87ccf4e0b3"
+      "sha256": "ef0534c1a8edb14a71a1e6bccb0f32e48dfa4da577ffba236c60842ea4fe241b",
+      "contentSha256": "0afcb8cd766307fa8bcf27925beba818e5206c05ee247ff91bfcd353020797e7"
     },
     {
       "order": 4,
@@ -42,8 +42,8 @@
       "file": "04_iPhone-18-Pro_card.png",
       "width": 1206,
       "height": 2622,
-      "sha256": "e5a83f609324586ea665713a1b5000a3f5878373fb4e7ad2be2fd58801e70170",
-      "contentSha256": "f78632e1ad2d8013c4ce2eef73ba7c45307313cd5dd6ef11d159808e92d1acfd"
+      "sha256": "2c2040740807d75990abe50c4543f6f1e8e3068c3bee54588d283e93d32fde8f",
+      "contentSha256": "3d99908044ea108d6f957e90dd061bd1e378df247f56af26cabc3a01a2a67d66"
     },
     {
       "order": 5,
@@ -53,8 +53,8 @@
       "file": "05_iPhone-18-Pro_links.png",
       "width": 1206,
       "height": 2622,
-      "sha256": "8d27d934a42edfc199ff356f81024f836e63a9785f167eab9f2fa42f06d87b9d",
-      "contentSha256": "16fe25ed6cf3f2d24f2da7bc4205937302186958bb21522e3a9c9affe5ae2712"
+      "sha256": "79ff7a2d78e2647071d60b693ae4920d7dc5ac2007e5a0dd2cf130d7864f9d01",
+      "contentSha256": "3158239ee6b17aeeb5a4cf67f48cee46be5243dd6113579c40f8dc100c7c3527"
     },
     {
       "order": 6,
@@ -64,8 +64,8 @@
       "file": "06_iPhone-18-Pro_search.png",
       "width": 1206,
       "height": 2622,
-      "sha256": "39c37dd29842505625c13025e1623634ba23835bc644af8417170cffed323d88",
-      "contentSha256": "0e72db2378593dd60c49d99e6b28788f5ce56bf1925612e00ddee1c7ba3a5685"
+      "sha256": "b25845f9b78f01a733e0b568e2b0e6d42d5f2678471da072ceb9cc1c43f1ec82",
+      "contentSha256": "2d42ea156f5dbbb52989920fb69ec4b9ccb9f8a8fc85d180760cba5f13b406a0"
     },
     {
       "order": 7,
@@ -75,8 +75,8 @@
       "file": "07_iPhone-18-Pro_guide.png",
       "width": 1206,
       "height": 2622,
-      "sha256": "5473f31cc7acac35ecf85ff9581b94a7b8f1a85528824b531c2a370cbab65c60",
-      "contentSha256": "667f5603fd18d8960659687b178f496c27ab250a4f057727fe5c699a3f8a7761"
+      "sha256": "fe8aaa32cc1cc48a7d29cc49263c2aa77e2765ac4693e14de364f9f35023ea21",
+      "contentSha256": "e4fdf9a502e09a2d233b9d55db807da33f4e6a9ec1c9c1253220a26132a6f087"
     },
     {
       "order": 8,
@@ -86,8 +86,8 @@
       "file": "08_iPhone-18-Pro_play.png",
       "width": 1206,
       "height": 2622,
-      "sha256": "725057cdda234da354f32d51f4ce25efd076a206312f5f0cd18ec13a2388377a",
-      "contentSha256": "43c948af97925024715efddbf89f0191c74151d20f4bb0f2ed26236e88615db8"
+      "sha256": "6b86b69b1b91bf8536928eb6005f315ee0ba8b2a1ddc5287c9ae5ef666e46dc3",
+      "contentSha256": "651a17b40e163de77fd4687b27df338477f2d2c4900a95a04c8f6c30cee2df90"
     },
     {
       "order": 1,
@@ -97,8 +97,8 @@
       "file": "01_iPad-Pro-13-inch-M5_home.png",
       "width": 2064,
       "height": 2752,
-      "sha256": "9f4a5bc89a55e5471d74702433d8d7d0d901652db122fcd0a6a06bceed064827",
-      "contentSha256": "ccca6fdded5c2b263b3de76b4b6af5c7dbbda8bed6219c53e294e276b870cb16"
+      "sha256": "6617bc35ec3d72391e6a43db7bf84bccb6dc42bc9cd051d1518ef1ac4aaefb91",
+      "contentSha256": "f9f6ebe6693a2923f7c5d959eb84718411d614b37bb6fee93dd9a81d464e3914"
     },
     {
       "order": 2,
@@ -108,8 +108,8 @@
       "file": "02_iPad-Pro-13-inch-M5_path.png",
       "width": 2064,
       "height": 2752,
-      "sha256": "30a17369b7d20aa8bd96fbb3a69cfb661d470f0fc6c48c257d513be58a53a5f8",
-      "contentSha256": "5489c87a82ef68dac8f30563cff0d9126e4c980bcad9d4361d2585036430ab66"
+      "sha256": "992c74fe78702169b355ff8cded601b03f762da1dccb891eb59fd3e7f89d2e2a",
+      "contentSha256": "3218221550e32f2dd0ca008254183d2f452945822f55c57f3ed967ea3e92e1f6"
     },
     {
       "order": 3,
@@ -119,8 +119,8 @@
       "file": "03_iPad-Pro-13-inch-M5_frameworks.png",
       "width": 2064,
       "height": 2752,
-      "sha256": "6f6953907b7ad95c37388e324e8ed60660f49020676ab15ac5be84c7377354be",
-      "contentSha256": "c2d733608729b4e8b5ff4dd66b363ff041d855ad97c602e4d63b930b9e474708"
+      "sha256": "4380ba685f8b6955d5bd166bbd315dd24cddfc1b519e9f94f9d047db31313b99",
+      "contentSha256": "1b052878f3bfeb1a4fdb274f0beaa32962cc29f19c15d6625fa57e9fad69dfa2"
     },
     {
       "order": 4,
@@ -130,8 +130,8 @@
       "file": "04_iPad-Pro-13-inch-M5_card.png",
       "width": 2064,
       "height": 2752,
-      "sha256": "635d017625414eeec88c2d8ca22cfcb469e46a49094f2cdf768ce5e5bc04c5be",
-      "contentSha256": "0f31f09c05134f3f338b37416620f08275dc719f1ce9463a7312de5d7f943cd8"
+      "sha256": "d8bce725f6d3e10a6ac8c4450e727152288c07036ca7982fa2819ea171eaa42a",
+      "contentSha256": "6a5905de469bef9553772f8ed852c0a357fc62a7830d68e626e4f277562f8a97"
     },
     {
       "order": 5,
@@ -141,8 +141,8 @@
       "file": "05_iPad-Pro-13-inch-M5_links.png",
       "width": 2064,
       "height": 2752,
-      "sha256": "591cd7317983ab6feb9ea81b34edfcea2e8a29638ae9a65254ab6630a67dea17",
-      "contentSha256": "41ce4257f4f43155c3abf020981120daf072af8169123d954a5199052562b60d"
+      "sha256": "974cd97f99e8d96e71b75caa62e1e3d3ffeefc8835fa3fb0c159df5ba6cb98b3",
+      "contentSha256": "8ae9f00f61e5404ef765c260a9d644f98aab5ffd7c9abec318e04d05b9085c68"
     },
     {
       "order": 6,
@@ -152,8 +152,8 @@
       "file": "06_iPad-Pro-13-inch-M5_search.png",
       "width": 2064,
       "height": 2752,
-      "sha256": "621bcd762bbf918088135c0c8b71f541617082d6212815d418d6e6a57fc2a3ce",
-      "contentSha256": "9925bbbb21f519efd70f188da38c6446afa11bee5b84745fa22b245dd2ecda90"
+      "sha256": "d81da8a5656770dba7ae47cce1b5304d213f1eab034a253a2247a7cf7406af05",
+      "contentSha256": "7c0f55141780f0e001dcfcc9e94e47dfdf1e15abb830c445cf7162f22697cbd6"
     },
     {
       "order": 7,
@@ -163,8 +163,8 @@
       "file": "07_iPad-Pro-13-inch-M5_guide.png",
       "width": 2064,
       "height": 2752,
-      "sha256": "55f95c5555f277185a1afb4935d816465a1655f3802763ba8e1f8108dc15e426",
-      "contentSha256": "93b0d83dc60ff95ca5dc0141ad0b5b7687f67b32650cc41b3225ee6dcdd2a573"
+      "sha256": "a3d15f43b54989154b2a8aafab92fb1328099c81f991a8077878b04458c00ae3",
+      "contentSha256": "0f5ea5ca7975833eec608a3fbbda12f8619084ed890478368305b1847dd4e7eb"
     },
     {
       "order": 8,
@@ -174,8 +174,8 @@
       "file": "08_iPad-Pro-13-inch-M5_play.png",
       "width": 2064,
       "height": 2752,
-      "sha256": "c3d4ae25209c8778a43a0c5e2176e19223da9be029976c95ccbe5ebf375b1c03",
-      "contentSha256": "f97a62c95fb37b2045855722f61377f5ce99705313844b308034d7c84c6f6d58"
+      "sha256": "b65b180928144d24cc860288af831357503d5ac12f3b7fa8aebc689c3bdaedad",
+      "contentSha256": "b92b849c49abbd32227b1bd5c509ed8b3767b4ecb14a62945f0ffb15192a40f8"
     }
   ]
 }
