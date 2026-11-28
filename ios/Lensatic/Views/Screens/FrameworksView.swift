@@ -18,7 +18,14 @@ struct FrameworksView: View {
 
     /// Whether the detail pane shows this screen, or a screen opened from it (Round 7: the pick keeps its mark while the
     /// reader goes deeper in the detail pane, so the sidebar always says where they are).
-    private func picked(_ nav: Nav) -> Bool { pane && model.paneRoot == nav }
+    /// The mark goes when the detail pane leaves the pick's own tree (a baseline of another framework, a comparison):
+    /// a wrong mark is worse than none.
+    private func picked(_ nav: Nav) -> Bool {
+        guard pane, model.paneRoot == nav else { return false }
+        guard let top = (model.paths[.frameworks] ?? []).last else { return true }
+        if case .framework(let id) = nav { return top.frameworkId == id }
+        return false
+    }
 
     var body: some View {
         @Bindable var model = model
@@ -135,7 +142,9 @@ struct FrameworksView: View {
             if !cards.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     CountedLabel(text: group.name, count: cards.count)
-                    Text(group.line).font(DS.caption).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true).sectionInset()
+                    // in the iPad's narrow sidebar the caption keeps the column's width, so it stays on one line
+                    Text(group.line).font(DS.caption).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, 16).padding(.trailing, pane ? 0 : 16)
                 }
                 .padding(.top, 6)
                 .id("group-\(group.id)")
@@ -210,13 +219,13 @@ struct FrameworksView: View {
                 if let a = model.compareA, let b = model.compareB, a != b { open(.pair(a, b)) }
             } label: {
                 Text(L.label("compareOpen")).font(DS.style(.subheadline, .semibold))
-                    // ready: the primary button. Not yet ready: the same button in outline, the accent's words inside its
-                    // edge, so it reads as the button it will be and never as a third field under the two menus (the
-                    // fresh-eyes review), and still at full contrast
+                    // ready: the primary button. Not yet ready: the accent's words on the quiet fill, so it reads as the
+                    // button it will be, not as a third field under the two menus and not as a card chosen in the list
+                    // below (the fresh-eyes review, both passes), and still at full contrast
                     .foregroundStyle(ready ? Palette.onAccent : Palette.accent)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(ready ? Palette.accent : Color.clear, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(Palette.accent, lineWidth: ready ? 1 : 1.5))
+                    .background(ready ? Palette.accent : Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(ready ? Palette.accent : Palette.line, lineWidth: 1))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

@@ -34,7 +34,7 @@ struct DetailScreen<Trailing: View, Content: View>: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .padding(.bottom, 28)
-            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: LxListSurface.page, alignment: .leading)
             .frame(maxWidth: .infinity)
             .environment(\.scrollProxy, proxy)
         }
@@ -247,6 +247,8 @@ extension View {
 /// a pushed screen's back button does not jump sideways between a list and a page (the fresh-eyes review).
 struct LxListSurface: ViewModifier {
     static let column: CGFloat = 720
+    /// The same column on a plain page, which carries its own 20-point padding inside its width.
+    static let page: CGFloat = column + 40
     @State private var width: CGFloat = 0
 
     func body(content: _ViewModifier_Content<LxListSurface>) -> some View {

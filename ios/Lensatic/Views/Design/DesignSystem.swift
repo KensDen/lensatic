@@ -512,6 +512,7 @@ struct ProgressRing: View {
 
 /// The primary button: the Framework Maps accent with its label colour, 52 points tall at the default size.
 struct PrimaryButtonStyle: ButtonStyle {
+    static let widest: CGFloat = 440
     var minHeight: CGFloat = 52
     var font: Font = DS.button
 
@@ -522,10 +523,11 @@ struct PrimaryButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            // the phone's full width, and no wider than a button reads as one in the iPad's column
-            .frame(maxWidth: 440, minHeight: minHeight)
+            // the phone's full width, and no wider than a button reads as one in the iPad's column, where it keeps to the
+            // text's leading edge
+            .frame(maxWidth: PrimaryButtonStyle.widest, minHeight: minHeight)
             .background(Palette.accent, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }

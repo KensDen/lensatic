@@ -135,7 +135,7 @@ struct EntityCardView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 16)
                 // as every plain page: a column of at most 720 points, centred on the iPad (Round 7)
-                .frame(maxWidth: 720, alignment: .leading)
+                .frame(maxWidth: LxListSurface.page, alignment: .leading)
                 .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -175,6 +175,9 @@ struct EntityCardView: View {
                 .frame(minHeight: 44)
                 .card()
                 .contentShape(Rectangle())
+                // as wide as the button under it, on the same edge
+                .frame(maxWidth: PrimaryButtonStyle.widest)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
             .accessibilityHint("Shows where this comes from")
@@ -186,7 +189,7 @@ struct EntityCardView: View {
         .padding(.horizontal, 20)
         .padding(.top, 12)
         .padding(.bottom, 12)
-        .frame(maxWidth: 720)
+        .frame(maxWidth: LxListSurface.page)
         .frame(maxWidth: .infinity)
         .background(Palette.bg)
     }

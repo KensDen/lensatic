@@ -112,6 +112,16 @@ enum Nav: Hashable, Sendable {
         }
     }
 
+    /// The framework a navigator screen belongs to, where it belongs to one (Round 7: the iPad's sidebar keeps its mark
+    /// only while the detail pane is inside the picked framework's own tree).
+    var frameworkId: String? {
+        switch self {
+        case .framework(let id), .playsOn(let id): return id
+        case .node(let f, _), .baseline(let f, _): return f
+        default: return nil
+        }
+    }
+
     /// The tab a screen lives under when it is opened from elsewhere (iOS search, a saved item, a link).
     var home: AppTab {
         switch self {

@@ -79,7 +79,7 @@ struct WelcomeView: View {
                 .padding(.top, isChange ? 8 : 10)
                 .padding(.bottom, 10)
                 // the reading column, centred on the iPad (Round 7)
-                .frame(maxWidth: LxListSurface.column, alignment: .leading)
+                .frame(maxWidth: LxListSurface.page, alignment: .leading)
                 .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .top)
             }
             .scrollBounceBehavior(.basedOnSize)

@@ -340,7 +340,9 @@ struct HomeFrameworks: View {
             if tall { FlowLayout(spacing: 8) { chips } } else { ChipRow { chips } end: { allChip }.accessibilityIdentifier("home-featured") }
             if tall { Spacer(minLength: 0) }
             if !compact {
-                (big ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+                // on the iPad the three ways in are a column, which fills the card to the height of the three beside it
+                // (in a row they left a hole above them: the fresh-eyes review, second pass)
+                (big || tall ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
                     action(L.label("browse"), "home-frameworks-browse") { model.showFrameworks(.browse) }
                     action(L.label("compare"), "home-frameworks-compare") { model.showFrameworks(.compare) }
                     if !L.checks.isEmpty {
@@ -434,7 +436,7 @@ struct NoTrailheadView: View {
             .padding(.horizontal, 20)
             .padding(.top, 12)
             .padding(.bottom, 24)
-            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: LxListSurface.page, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .hardTopEdge()
