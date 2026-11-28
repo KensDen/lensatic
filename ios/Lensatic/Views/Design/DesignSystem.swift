@@ -204,12 +204,12 @@ struct SectionLabel: View {
 
     /// The longest header set in mono capitals. A label of a few words reads in capitals; a sentence does not ("FAMILY
     /// AC, ACCESS CONTROL: 43 CONTROLS AND ENHANCEMENTS", the fresh-eyes review), so a longer header is set as written,
-    /// in the footnote style, semibold.
+    /// in the subtitle style.
     static let capsLimit = 28
 
     var body: some View {
         if text.count > SectionLabel.capsLimit {
-            Text(text).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg2)
+            Text(text).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
         } else {
@@ -840,7 +840,8 @@ struct LxCard: ViewModifier {
                         // card beside the white ones and it recedes (the fresh-eyes review), so there it stays white
                         // under a firmer edge
                         if scheme == .dark { shape.fill(Palette.accent.opacity(0.07)) }
-                        shape.strokeBorder(Palette.accent.opacity(scheme == .dark ? 0.45 : 0.7), lineWidth: scheme == .dark ? 1 : 1.5)
+                        // a whole number of points, so the edge is the same weight on the corners as on the straights
+                        shape.strokeBorder(Palette.accent.opacity(scheme == .dark ? 0.45 : 0.6), lineWidth: scheme == .dark ? 1 : 2)
                     } else {
                         shape.strokeBorder(Palette.line, lineWidth: 1)
                     }
@@ -944,7 +945,7 @@ struct ListHeader: View {
     var body: some View {
         // a label in mono capitals; a longer header as written (SectionLabel.capsLimit)
         if text.count > SectionLabel.capsLimit {
-            Text(text).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
         } else {
             Text(text.uppercased()).font(DS.sectionLabel).kerning(spacing).foregroundStyle(Palette.fg2)
                 .fixedSize(horizontal: false, vertical: true)

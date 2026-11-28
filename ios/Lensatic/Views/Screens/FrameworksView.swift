@@ -77,8 +77,9 @@ struct FrameworksView: View {
     /// one tap away and not three screens down.
     private func jumpRow(_ proxy: ScrollViewProxy) -> some View {
         let L = model.frameworks
+        let groups = L.catalog.groups.filter { !L.frameworks(in: $0.id).isEmpty }
         return ChipRow(ground: Palette.bg) {
-                ForEach(L.catalog.groups.filter { !L.frameworks(in: $0.id).isEmpty }) { g in
+                ForEach(groups) { g in
                     Button {
                         withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("group-\(g.id)", anchor: .top) }
                     } label: {
@@ -93,6 +94,25 @@ struct FrameworksView: View {
                     .accessibilityLabel("\(L.label("jump")) \(g.name)")
                     .accessibilityIdentifier("frameworks-jump-\(g.id)")
                 }
+        } end: {
+            // every group in a menu, on a chip that stays put: the row says it is a part of more at every text size,
+            // whether or not a chip happens to be cut by the fade (the fresh-eyes review, second pass)
+            Menu {
+                ForEach(groups) { g in
+                    Button(g.name) {
+                        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("group-\(g.id)", anchor: .top) }
+                    }
+                }
+            } label: {
+                Image(systemName: "ellipsis").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .frame(width: 44, height: 44)
+                    .background(Palette.bg3, in: Circle())
+                    .overlay(Circle().strokeBorder(Palette.line, lineWidth: 1))
+                    .contentShape(Circle())
+            }
+            .accessibilityLabel("All groups")
+            .accessibilityIdentifier("frameworks-jump-all")
         }
         .accessibilityIdentifier("frameworks-jump")
     }
@@ -219,10 +239,10 @@ struct FrameworksView: View {
                 if let a = model.compareA, let b = model.compareB, a != b { open(.pair(a, b)) }
             } label: {
                 Text(L.label("compareOpen")).font(DS.style(.subheadline, .semibold))
-                    // ready: the primary button. Not yet ready: the accent's words on the quiet fill, so it reads as the
-                    // button it will be, not as a third field under the two menus and not as a card chosen in the list
-                    // below (the fresh-eyes review, both passes), and still at full contrast
-                    .foregroundStyle(ready ? Palette.onAccent : Palette.accent)
+                    // ready: the primary button. Not yet ready: quiet, the secondary text on the inset fill, since it does
+                    // nothing until two are picked and the accent says "tap now" (the fresh-eyes review, second pass);
+                    // still at full contrast, and never dimmed
+                    .foregroundStyle(ready ? Palette.onAccent : Palette.fg2)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .background(ready ? Palette.accent : Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(ready ? Palette.accent : Palette.line, lineWidth: 1))
