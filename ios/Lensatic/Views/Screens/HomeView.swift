@@ -392,12 +392,9 @@ struct HomeFrameworks: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        // one element with the words as its label: a chip waiting past the row's fade does not draw its words, and
+        // the words as the button's own label: a chip waiting past the row's fade does not draw its words, and
         // VoiceOver still reads them
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel([f.shortName, L.catalog.labels["featuredLine.\(f.id)"]].compactMap { $0 }.joined(separator: ", "))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { model.show(.framework(f.id)) }
         .accessibilityHint(f.kind)
         .accessibilityIdentifier("home-framework-\(f.id)")
     }
