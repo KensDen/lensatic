@@ -147,11 +147,12 @@ INFO_VALUES = {
     "CFBundleURLTypes": [{"CFBundleURLName": "io.github.kensden.lensatic", "CFBundleURLSchemes": ["lensatic"]}],
 }
 PROJECT_SETTINGS = {"PRODUCT_BUNDLE_IDENTIFIER": "io.github.kensden.lensatic", "MARKETING_VERSION": '"2.0"',
-                    # Lensatic 2.0, build 8 (Round 7, 28 November 2026: the design pass; build 7 went to TestFlight on 26
-                    # November and was held). 2.0 is the first public release, and its build number is above every build
-                    # uploaded before it (1.0 build 4, 1.0.1 builds 5 and 6, 2.0 build 7), so App Store Connect takes it
-                    # whether it reads build numbers per version or across the app
-                    "CURRENT_PROJECT_VERSION": '"8"', "TARGETED_DEVICE_FAMILY": '"1,2"', "CODE_SIGN_STYLE": "Automatic",
+                    # Lensatic 2.0, build 9 (Round 8, 1 December 2026: the fixes from the fresh-eyes review of build 8;
+                    # build 7 went to TestFlight on 26 November and was held, build 8 on 28 November). 2.0 is the first
+                    # public release, and its build number is above every build uploaded before it (1.0 build 4, 1.0.1
+                    # builds 5 and 6, 2.0 builds 7 and 8), so App Store Connect takes it whether it reads build numbers
+                    # per version or across the app
+                    "CURRENT_PROJECT_VERSION": '"9"', "TARGETED_DEVICE_FAMILY": '"1,2"', "CODE_SIGN_STYLE": "Automatic",
                     # Xcode 27's recommended settings (R5, item 13)
                     "xcodeVersion": '"27.1"', "BuildIndependentTargetsInParallel": "YES", "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
                     "ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS": "YES", "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
