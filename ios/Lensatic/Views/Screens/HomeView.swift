@@ -83,7 +83,8 @@ struct HomeView: View {
                 SwiftUI.Section {
                     Button { showStory = true } label: {
                         HStack(spacing: 8) {
-                            TileRow(icon: RowIcon.story, title: model.store.label("whyName"))
+                            // one name with About's row and the sheet's title (Round 8); the website's link keeps its question mark
+                            TileRow(icon: RowIcon.story, title: model.store.label("whyNameHeading"))
                             Chevron()
                         }
                         .contentShape(Rectangle())
@@ -228,7 +229,8 @@ struct HomeView: View {
         // leads the status line, so the status stays on one line beside the trailhead's long name (Round 7)
         let path = model.pathStatus
         // each section that has a tab wears the tab's own icon (Round 7, the fresh-eyes review)
-        HomeDoor(icon: AppTab.path.icon, title: path?.first ?? AppTab.path.title, line: lines ? model.store.label("homeMapsTitle") : nil,
+        // Round 8: the trailhead question is on its sheet only, so the door is its title and status, on the iPad too
+        HomeDoor(icon: AppTab.path.icon, title: path?.first ?? AppTab.path.title, line: nil,
                  status: path.map { [AppTab.path.title] + $0.dropFirst() } ?? [model.store.label("homePickTrailhead")],
                  identifier: "home-door-maps") {
             model.openMaps()
@@ -384,16 +386,17 @@ struct HomeFrameworks: View {
                     Text(keepDesignations(line)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                 }
             }
-            .shown(shown)
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
             .background(Palette.bg3, in: Capsule())
             .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+            // Round 8 (Ken's ruling): a chip the row holds back draws nothing, its outline and fill included
+            .shown(shown)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        // the words as the button's own label: a chip waiting past the row's fade does not draw its words, and
-        // VoiceOver still reads them
+        // the words as the button's own label: a chip the row holds back draws nothing, and VoiceOver still reads
+        // them
         .accessibilityLabel([f.shortName, L.catalog.labels["featuredLine.\(f.id)"]].compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint(f.kind)
         .accessibilityIdentifier("home-framework-\(f.id)")
@@ -416,8 +419,9 @@ struct HomeFrameworks: View {
     }
 }
 
-/// My Path before a trailhead is picked (build 6: the app opens on Home, so the tab can be reached first): what a path
-/// is, in the trailhead question's own words, and the way to the question.
+/// My Path before a trailhead is picked (build 6: the app opens on Home, so the tab can be reached first): one line of
+/// its own and the way to the question. The question and its sentence are on the sheet the button opens, and only
+/// there (Round 8: the card said both, word for word, one tap before the sheet did).
 struct NoTrailheadView: View {
     @Environment(AppModel.self) private var model
 
@@ -426,10 +430,9 @@ struct NoTrailheadView: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(title: AppTab.path.title)
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(model.store.label("homeMapsTitle")).font(DS.heroStep).foregroundStyle(Palette.fg)
+                    Text(model.store.label("pathStart")).font(DS.style(.headline)).foregroundStyle(Palette.fg)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(model.store.label("welcomeLede")).font(DS.lede).foregroundStyle(Palette.fg2).lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("path-start")
                     Button { model.changingDoor = true } label: { Text(model.store.label("homeChoose")) }
                         .buttonStyle(PrimaryButtonStyle())
                         .accessibilityIdentifier("path-choose")

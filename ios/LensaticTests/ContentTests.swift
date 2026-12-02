@@ -293,6 +293,33 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(about.counts.map(\.count).reduce(0, +), store.counts.values.reduce(0, +))
     }
 
+    /// In the app, the app is Lensatic (Round 8, Ken's ruling of 1 December 2026). The website's map section is named
+    /// Framework Maps, and the content the two share says so where it means the map (the wayfinder line, the glossary's
+    /// intro, a note or two, a play's pointer to the glossary). The app says its own name in each, on every screen; the
+    /// labels only the website shows keep the section's name.
+    func testTheAppSaysItsOwnNameWhereTheSiteNamesItsMapSection() throws {
+        let site = store.label("mapName")
+        XCTAssertEqual(site, "Framework Maps", "the website's own label is kept as written")
+        XCTAssertEqual(store.content.meta.name, "Lensatic")
+        XCTAssertTrue(store.content.meta.wayfinder.hasPrefix("Lensatic is a wayfinder, not a crosswalk."), store.content.meta.wayfinder)
+        XCTAssertTrue(store.label("glossaryIntro").hasPrefix("Every abbreviation Lensatic uses"), store.label("glossaryIntro"))
+        for (key, prose) in screens {
+            for s in prose.accessibilityLabels + prose.runs.map(\.source) { XCTAssertFalse(s.contains(site), "\(key): \(s.prefix(80))") }
+        }
+        for e in store.frameworks + store.sources + store.solutions { XCTAssertFalse(String(describing: e).contains(site), e.id) }
+        let library = try Library.bundled()
+        XCTAssertEqual(library.site.name, "Lensatic")
+        XCTAssertEqual(library.site.section("maps")?.name, site, "the hub's section keeps its name in the hub's own data")
+        XCTAssertFalse(String(describing: library.plays).contains(site), "a play names the app, not the website's section")
+        XCTAssertFalse(String(describing: library.guide).contains(site), "and so does the guide")
+        // the walk itself: a string is renamed, a kept path is not, and nothing else moves
+        let tree: [String: Any] = ["a": "Framework Maps runs here", "keep": ["b": "Framework Maps"], "n": 3]
+        let out = try XCTUnwrap(Rules.renamed(tree, from: site, to: "Lensatic", keeping: [["keep"]]) as? [String: Any])
+        XCTAssertEqual(out["a"] as? String, "Lensatic runs here")
+        XCTAssertEqual((out["keep"] as? [String: Any])?["b"] as? String, "Framework Maps")
+        XCTAssertEqual(out["n"] as? Int, 3)
+    }
+
     /// The tagline and the pitch are for link previews, the README, the repository and the store listing: no screen
     /// shows them. The wayfinder line is on About, and no other screen shows it (session 15).
     func testThePitchLinesStayOffScreenAndTheWayfinderIsOnAbout() {

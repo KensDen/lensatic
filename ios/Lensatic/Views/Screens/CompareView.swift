@@ -44,16 +44,18 @@ struct CompareView: View {
             let wide = sizeClass == .regular && !typeSize.isAccessibilitySize
             let nameA = named?.aName ?? fa.shortName, nameB = named?.bName ?? fb.shortName
             ListScreen(eyebrow: L.label("compare"),
-                       title: "\(nameA) \(L.label("with")) \(nameB)", identifier: "compare-screen") {
-                SwiftUI.Section {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ComparePair(a: fa, b: fb, nameA: named?.aName, nameB: named?.bName)
-                        if let verdict = named?.verdict {
+                       title: "\(nameA) \(L.label("with")) \(nameB)", identifier: "compare-screen", firstHasHeader: named?.verdict == nil) {
+                // Round 8: the first card is the verdict. Two frameworks with no written verdict have no first card:
+                // their two names alone only said the title again
+                if let verdict = named?.verdict {
+                    SwiftUI.Section {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ComparePair(a: fa, b: fb, nameA: named?.aName, nameB: named?.bName)
                             Text(verdict).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("compare-verdict")
                         }
+                        .padding(.vertical, 4)
                     }
-                    .padding(.vertical, 4)
                 }
                 SwiftUI.Section {
                     ForEach(rows(fa, fb), id: \.label) { row in CompareRow(row: row, a: fa, b: fb, nameA: nameA, nameB: nameB, wide: wide) }

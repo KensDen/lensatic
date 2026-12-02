@@ -135,6 +135,9 @@ struct NameStory: View {
             Image(uiImage: image).resizable().scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.line))
+                // on the iPad's wide sheet the photo stops at 420 points, so the story shows under it (Round 8)
+                .frame(maxWidth: 420)
+                .frame(maxWidth: .infinity)
                 .accessibilityLabel(Text(screen.photoAlt))
                 .accessibilityAddTraits(.isImage)
                 .accessibilityIdentifier("about-photo")
@@ -163,8 +166,10 @@ struct StorySheet: View {
             }
             NameStory(screen: s)
         }
-        // the photo and two paragraphs are longer than a phone's half sheet: the story opens at full height
+        // the photo and two paragraphs are longer than a phone's half sheet: the story opens at full height, on the
+        // iPad too (Round 8: its short sheet showed the photo and one cut line)
         .presentationDetents([.large])
+        .tallOnPad()
         .accessibilityIdentifier("story-sheet")
     }
 }
@@ -174,6 +179,7 @@ struct StorySheet: View {
 /// list (build 6: the section 7 rule).
 struct AboutView: View {
     @Environment(AppModel.self) private var model
+    @State private var showStory = false
 
     var body: some View {
         let s = model.screen("about") { AboutScreen(store: model.store) }
@@ -194,12 +200,41 @@ struct AboutView: View {
                 }
                 .padding(.vertical, 4)
             }
+            // Round 8 (Ken's ruling of 28 November 2026): the story of the name is one compact row here, a small
+            // picture of the compass, its heading, one line and a chevron. The photo shows full size only in the
+            // sheet the row opens, where it showed a second time before.
             SwiftUI.Section {
-                VStack(alignment: .leading, spacing: 12) { NameStory(screen: s) }
-                    .padding(.vertical, 6)
-            } header: {
-                // the story's own heading (Why "Lensatic"), under the screen's title
-                ListHeader(s.storyHeading).accessibilityIdentifier("about-name")
+                Button { showStory = true } label: {
+                    HStack(spacing: 12) {
+                        if let image = UIImage(named: "about-photo.jpg") {
+                            Image(uiImage: image).resizable().scaledToFill()
+                                .frame(width: 56, height: 56)
+                                .clipShape(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(Palette.line))
+                                // the row reads as one element; the tree still lists the picture inside it, so it has
+                                // the photo's own description, as the sheet's full-size photo does
+                                .accessibilityLabel(Text(s.photoAlt))
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(s.storyHeading).font(DS.style(.headline)).foregroundStyle(Palette.fg)
+                            Text(model.store.label("whyNameTeaser")).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        Chevron()
+                    }
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                // one element with its words as its label: the small picture is decoration, and combined it stood in
+                // the tree as an image with no name
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(s.storyHeading), \(model.store.label("whyNameTeaser"))")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Opens the story of the name")
+                .accessibilityIdentifier("about-name")
             }
             SwiftUI.Section {
                 ForEach(s.paragraphs, id: \.self) { ProseText(run: s.prose[$0], font: DS.style(.callout), mono: DS.style(.callout), color: Palette.fg) }
@@ -233,6 +268,7 @@ struct AboutView: View {
                 .padding(.top, 4)
             }
         }
+        .sheet(isPresented: $showStory) { StorySheet().environment(model).tint(Palette.accent) }
     }
 
     /// An outside address as a list row: its name in the link colour and the mark of a link that leaves the screen. It

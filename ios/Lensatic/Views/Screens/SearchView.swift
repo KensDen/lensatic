@@ -25,11 +25,18 @@ struct SearchView: View {
                 if model.query.trimmingCharacters(in: .whitespaces).isEmpty {
                     emptyState
                 } else if groups.isEmpty {
+                    // Round 8: a line on the page, not a card shaped like a result, and under it the ways on: the
+                    // queries to start with, and what the field searches (the screen ended at the line before)
                     SwiftUI.Section {
                         Text("Nothing matches \u{201C}\(model.query)\u{201D}.").font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
                             .fixedSize(horizontal: false, vertical: true)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                             .accessibilityIdentifier("search-empty")
                     }
+                    starterSection
+                    hintSection
                 } else {
                     ForEach(groups, id: \.kind) { group in
                         SwiftUI.Section {
@@ -152,18 +159,7 @@ struct SearchView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("search-recent")
         }
-        SwiftUI.Section {
-            // wrapped onto lines at every size (Round 7: at the accessibility sizes they were one row cut mid-word at the
-            // edge with no sign that it scrolled)
-            FlowLayout(spacing: 8) { starters }
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-        } header: {
-            ListHeader("Start With")
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("search-starters")
+        starterSection
         if let door = model.door {
             let plan = model.plan(door)
             if let next = plan.next(model.progress.checked(door.id)), let first = next.entityIds.first {
@@ -179,7 +175,29 @@ struct SearchView: View {
                 }
             }
         }
-        // at the foot, what the field searches
+        hintSection
+    }
+
+    /// The queries to start with, as chips.
+    private var starterSection: some View {
+        SwiftUI.Section {
+            // wrapped onto lines at every size (Round 7: at the accessibility sizes they were one row cut mid-word at the
+            // edge with no sign that it scrolled)
+            FlowLayout(spacing: 8) { starters }
+            // clear of the row's rounded corners, which shaved the first chip's curve on the first and last lines (Round 8)
+            .padding(.vertical, 6)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+        } header: {
+            ListHeader("Start With")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("search-starters")
+    }
+
+    /// At the foot, what the field searches.
+    private var hintSection: some View {
         SwiftUI.Section {
             Text(hint).font(DS.style(.footnote)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                 // inside the row's rounded corners, which clip a clear row's content as they do a filled one's
@@ -192,7 +210,9 @@ struct SearchView: View {
 
     /// The Start With chips, each a query drawn from the content.
     private var starters: some View {
-        ForEach(model.store.content.ui.search.starters, id: \.self) { q in
+        // a query the reader ran already is in Recent, just above, and is not offered a second time here (Round 8)
+        let recent = model.progress.state.recent
+        return ForEach(model.store.content.ui.search.starters.filter { q in !recent.contains { $0.caseInsensitiveCompare(q) == .orderedSame } }, id: \.self) { q in
             Button { run(q) } label: { Pill(text: q) }
                 .buttonStyle(.plain)
                 .accessibilityHint("Searches for \(q)")

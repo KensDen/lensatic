@@ -38,14 +38,17 @@ struct FrameworksView: View {
             // not lazy: nineteen cards are few, and the accessibility audit's text size check needs every row laid out
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(title: AppTab.frameworks.title)
-                Text(L.catalog.intro).font(DS.step).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("frameworks-intro")
                 // at the accessibility sizes the modes are rows, in a card as Explore's are in a list's section
                 VStack(spacing: typeSize.isAccessibilitySize ? 0 : 6) {
                     ModePicker(options: FrameworksMode.allCases.map { ($0, L.label($0.rawValue)) }, selection: $model.frameworksMode, identifier: "frameworks")
                 }
                 .padding(.horizontal, typeSize.isAccessibilitySize ? 16 : 0)
                 .card(fill: typeSize.isAccessibilitySize ? Palette.bg2 : .clear, stroke: typeSize.isAccessibilitySize ? Palette.line : .clear)
+                // Round 8: one intro, in one style, and it is the chosen section's. It sits under the control, so the
+                // control stays where it is when the sentence changes length. (The Browse sentence stood over all
+                // three sections, and Compare and Self-Checks each added their own in a second style.)
+                Text(intro(model.frameworksMode)).font(DS.step).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("frameworks-intro")
                 switch model.frameworksMode {
                 case .browse:
                     // the sidebar is one compact list: no jump row and no choice of view to make
@@ -98,11 +101,12 @@ struct FrameworksView: View {
             withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("group-\(g.id)", anchor: .top) }
         } label: {
             Text(g.name).font(DS.chip).foregroundStyle(Palette.fg)
-                .shown(shown)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
                 .background(Palette.bg3, in: Capsule())
                 .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+                // Round 8 (Ken's ruling): a chip the row holds back draws nothing, its outline and fill included
+                .shown(shown)
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -233,7 +237,6 @@ struct FrameworksView: View {
 
     @ViewBuilder private var compare: some View {
         let L = model.frameworks
-        Text(L.label("compareIntro")).font(DS.step).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
         // Round 2: any two cards. Two menus and a button; the named comparisons follow
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(text: L.label("compareAny"))
@@ -313,7 +316,6 @@ struct FrameworksView: View {
     /// The self-checks (Round 2): each a card that says what it checks and how far along the reader is.
     @ViewBuilder private var checks: some View {
         let L = model.frameworks
-        Text(L.label("checksIntro")).font(DS.step).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
         ForEach(L.checks) { check in
             if let f = L.byId[check.frameworkId] {
                 let result = check.result(model.progress.answers(check.id))
@@ -343,7 +345,16 @@ struct FrameworksView: View {
                 .accessibilityIdentifier("check-card-\(check.id)")
             }
         }
-        Text(L.label("checkNotAssessment")).font(DS.caption).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The tab's one intro sentence: the chosen section's.
+    private func intro(_ mode: FrameworksMode) -> String {
+        let L = model.frameworks
+        switch mode {
+        case .browse: return L.catalog.intro
+        case .compare: return L.label("compareIntro")
+        case .checks: return L.label("checksIntro")
+        }
     }
 }
 
@@ -463,7 +474,7 @@ struct LandingView: View {
     var body: some View {
         let L = model.frameworks
         if let land = L.catalog.lands.first(where: { $0.id == id }) {
-            ListScreen(eyebrow: L.label("landsEyebrow"), title: land.name, identifier: "landing-screen") {
+            ListScreen(eyebrow: L.label("landsEyebrow"), title: land.name, identifier: "landing-screen", firstHasHeader: true) {
                 SwiftUI.Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(land.what).font(DS.style(.body)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
@@ -613,7 +624,11 @@ struct CompactFrameworkRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let days, showDays, !typeSize.isAccessibilitySize {
-                Text(CountdownCard.count(days, labels: L)).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg)
+                // with the card's own timer mark (Round 8): a bare "303 days" did not say what it counted
+                HStack(spacing: 4) {
+                    Image(systemName: "timer").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent).accessibilityHidden(true)
+                    Text(CountdownCard.count(days, labels: L)).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg)
+                }
             }
             // never cut short: it keeps its own width, and the name beside it wraps instead
             Text(model.sitsShort(f)).font(DS.eyebrowSmall).foregroundStyle(quiet).fixedSize()

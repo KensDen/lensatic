@@ -604,15 +604,16 @@ final class FrameworkLibrary: Sendable {
     }
 
     /// The count of what a link names, in the publisher's own words for the levels the elements are at, in the
-    /// framework's order: "5 Techniques", "12 Controls and Enhancements".
+    /// framework's order: "5 Techniques". Elements at more than one level are counted as elements, "12 elements"
+    /// (Round 8: "12 Controls and Enhancements" broke across two lines of capitals at the larger text sizes).
     func countLine(_ link: PlayLinks.Link) -> String? {
         guard !link.nodeIds.isEmpty, let g = graphs[link.frameworkId] else { return nil }
         let at = Set(link.nodeIds.compactMap { g.node($0)?.level })
         let levels = g.framework.levels.filter { at.contains($0.id) }
         let n = link.nodeIds.count
         if n == 1, let level = levels.first { return "1 \(level.name)" }
-        guard !levels.isEmpty else { return "\(n) \(label("elementsWord"))" }
-        return "\(n) " + levels.map(\.plural).joined(separator: " \(label("and")) ")
+        guard levels.count == 1, let level = levels.first else { return "\(n) \(label("elementsWord"))" }
+        return "\(n) \(level.plural)"
     }
 
     // MARK: one layer model (Round 2)

@@ -379,14 +379,15 @@ struct Pill: View {
 }
 
 /// A row of chips that scrolls sideways (Round 7, rule 5: anything cut off shows that it scrolls). No chip is ever
-/// cut or faded across its own name (Round 7b, Ken's ruling): the row shows the chips that fit whole, and where more
-/// follow it fades after the last whole one, over the gap and the next chip's leading edge and never over a name. A
-/// chip the row cannot show whole is told so and does not draw its words (its builder's second argument), is covered
-/// in the ground's colour, and takes no tap until it has come into view; VoiceOver still reaches it by its label. The
-/// row comes to rest on a chip's leading edge, so that holds at every resting place. A row may end in a chip that does
-/// not scroll (Home's "All 19"), the plain way to the rest. The row keeps to its container's inset: let out past it
-/// with a negative padding, or under a mask, the scroll view no longer scrolled to a chip that a UI test asked for.
-/// (A drawn mark at the edge was tried and read as a stray bracket: the fresh-eyes review.)
+/// cut or faded across its own name (Round 7b, Ken's ruling): the row shows the chips that fit whole. A chip the row
+/// cannot show whole is told so (its builder's second argument) and draws nothing, neither its words nor its outline
+/// nor its fill (Round 8, Ken's ruling of 1 December 2026: an outline with no words read as a chip that had not
+/// loaded), and takes no tap until it has come into view, when it fades in; VoiceOver still reaches it by its label.
+/// So between the last whole chip and the row's end there is the ground and nothing else. The row comes to rest on a
+/// chip's leading edge, so that holds at every resting place. A row may end in a chip that does not scroll (Home's
+/// "All 19"), the plain way to the rest and the sign that the row is a part of more. The row keeps to its container's
+/// inset: let out past it with a negative padding, or under a mask, the scroll view no longer scrolled to a chip that
+/// a UI test asked for. (A drawn mark at the edge was tried and read as a stray bracket: the fresh-eyes review.)
 struct ChipRow<Item: Identifiable, Chip: View, End: View>: View {
     /// The colour under the row: the card's fill, or the page's.
     var ground: Color = Palette.bg2
@@ -394,7 +395,7 @@ struct ChipRow<Item: Identifiable, Chip: View, End: View>: View {
     /// outside, it replaced the identifier of the chip at the row's end.
     var name: String?
     let items: [Item]
-    /// A chip, and whether its words show: false while the row cannot show the chip whole.
+    /// A chip, and whether it shows: false while the row cannot show the chip whole.
     @ViewBuilder var chip: (Item, Bool) -> Chip
     /// A chip pinned at the row's end, clear of the scrolling ones.
     @ViewBuilder var end: End
@@ -407,8 +408,6 @@ struct ChipRow<Item: Identifiable, Chip: View, End: View>: View {
 
     /// Between two chips.
     private let gap: CGFloat = 8
-    /// From a chip's edge to its name: the fade ends where the next chip's name would begin.
-    private let inset: CGFloat = 14
     /// The row's own edge, kept clear of a whole chip while more follow, so the fade never touches one.
     private let edge: CGFloat = 12
 
@@ -452,12 +451,15 @@ struct ChipRow<Item: Identifiable, Chip: View, End: View>: View {
 
     private var row: some View {
         let last = lastWhole
-        // chips follow the last whole one: the fade starts after it
+        // chips follow the last whole one: the row's edge is soft
         let cut: CGFloat? = last.flatMap { $0 < items.count - 1 ? frames[$0]?.maxX : nil }
+        // until the row is measured no chip is drawn, so none shows for a moment and then goes; once it is, a chip
+        // shows if the row holds it whole (or if no chip fits, when the first one wraps inside the row)
+        let measured = room > 0 && frames.count == items.count
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: gap) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                    chip(item, last.map { i <= $0 } ?? true)
+                    chip(item, measured && (last.map { i <= $0 } ?? true))
                         // a chip wider than the row wraps its words; it is never cut
                         .frame(maxWidth: room > 0 ? room : nil, alignment: .leading)
                         .allowsHitTesting(last.map { i <= $0 } ?? true)
@@ -466,19 +468,8 @@ struct ChipRow<Item: Identifiable, Chip: View, End: View>: View {
             }
             .scrollTargetLayout()
             .coordinateSpace(name: ChipFrames.space)
-            .overlay(alignment: .leading) {
-                if let cut {
-                    // in the content, so it moves with the chips: clear over the gap's start, the ground's colour from
-                    // where the next chip's name would begin, and on to the row's end
-                    HStack(spacing: 0) {
-                        LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing).frame(width: gap + inset - 4)
-                        ground.frame(width: 4000)
-                    }
-                    .fixedSize(horizontal: true, vertical: false)
-                    .offset(x: cut + 2)
-                    .allowsHitTesting(false).accessibilityHidden(true)
-                }
-            }
+            // a chip fades in as it comes whole into view, and out as it leaves
+            .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.15), value: measured ? last : -1)
         }
         .accessibilityIdentifier(name ?? "")
         .scrollTargetBehavior(.viewAligned)
@@ -488,7 +479,7 @@ struct ChipRow<Item: Identifiable, Chip: View, End: View>: View {
         .trackingOffset($offset, lead: $lead, stops: stops) { id in items.firstIndex { $0.id == id }.flatMap { frames[$0]?.minX } }
         .overlay(alignment: .trailing) {
             if cut != nil {
-                // the row's own edge: what reaches it while more chips follow is the next chip's leading edge at most
+                // the row's own edge, soft while more chips follow: a chip on its way out fades under it
                 LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing).frame(width: edge)
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
@@ -711,6 +702,9 @@ struct BottomSheet<Content: View>: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
+            // the reading column, centred where a sheet is wider than it (the iPad's page-sized sheets, Round 8)
+            .frame(maxWidth: LxListSurface.page, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .background(GeometryReader { g in Color.clear.preference(key: SheetHeight.self, value: g.size.height) })
         }
         .accessibilityIdentifier("sheet")
@@ -723,6 +717,15 @@ struct BottomSheet<Content: View>: View {
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(22)
         .presentationBackground(Palette.bg)
+    }
+}
+
+extension View {
+    /// A sheet that opens tall on the iPad too (Round 8): the system's form sheet there is short, and cut the story
+    /// of the name after its photo and the trailheads after the fifth. A page-sized sheet shows all of both. On a
+    /// phone, and before iOS 18, the sheet is as it was.
+    @ViewBuilder func tallOnPad() -> some View {
+        if #available(iOS 18.0, *) { presentationSizing(.page) } else { self }
     }
 }
 
@@ -739,6 +742,16 @@ func noOrphan(_ s: String) -> String {
     let start = s[..<last.lowerBound].range(of: " ", options: .backwards)?.upperBound ?? s.startIndex
     guard s.distance(from: start, to: s.endIndex) <= 24 else { return s }
     return s.replacingCharacters(in: last, with: "\u{00A0}")
+}
+
+/// A short line with what follows its comma kept whole ("47 elements in 8 frameworks, and 1 more as a whole"), so where
+/// it wraps it breaks at the comma and never inside the second phrase (Round 8).
+func wholeAfterComma(_ s: String) -> String { wholeAfter(", ", s) }
+
+/// The same after any mark: a heading's count kept with its noun after the colon ("Family AC, Access Control: 43 controls").
+func wholeAfter(_ mark: String, _ s: String) -> String {
+    guard let at = s.range(of: mark, options: .backwards) else { return s }
+    return s[..<at.upperBound] + unbroken(String(s[at.upperBound...]))
 }
 
 /// A date as one unbreakable run ("9 Sep 2026"), for the lines the app composes: a date never splits across lines.

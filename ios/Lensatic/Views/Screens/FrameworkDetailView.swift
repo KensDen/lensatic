@@ -23,10 +23,11 @@ struct FrameworkDetailView: View {
                             FrameworkTile(framework: f)
                             Eyebrow(text: f.kind, small: true)
                         }
-                        Text(f.purpose).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("framework-purpose")
-                        // the body in the text colour and the note under it quieter (Round 7: the aside was the louder)
-                        ProseText(run: words.prose[words.what], font: DS.style(.subheadline), color: Palette.fg)
+                        // Round 8 (Ken's ruling of 1 December 2026): the screen leads with what the card did not say,
+                        // what the framework holds. The card's own sentence (its purpose) is on the card, one tap
+                        // back, and is not said again here; Binds and Assessment are in At a Glance, once.
+                        ProseText(run: words.prose[words.what], font: DS.style(.body), color: Palette.fg)
+                            .accessibilityIdentifier("framework-lead")
                         // what the screen does not show, said at the top and not left for the reader to find out
                         if let note = words.note {
                             // the mark sits on the note's first line, not beside its middle (Round 7)
@@ -335,7 +336,10 @@ struct NodeView: View {
             ListScreen(eyebrow: dotted([f.shortName, level?.name, above].compactMap { $0 }, separator: model.store.label("metaSeparator")),
                        // a node the publisher gives only a sentence is named by its level: "Subcategory GV.OC-01"; one at a
                        // level the publisher does not number is named by its title alone
-                       title: !graph.identified(node) ? (node.title ?? "") : node.title.map { "\(node.id) \($0)" } ?? "\(level?.name ?? "") \(node.id)",
+                       // (Round 8: drawn as the identifier alone, "GV.OC-01", since the eyebrow just above says
+                       // Subcategory; spoken with the level, so the title is still a name and not a code)
+                       title: !graph.identified(node) ? (node.title ?? "") : node.title.map { "\(node.id) \($0)" } ?? node.id,
+                       spoken: graph.identified(node) && node.title == nil ? "\(level?.name ?? "") \(node.id)" : nil,
                        identifier: "node-screen", saves: .node(f.id, node.id)) {
                 if node.text != nil || node.note != nil {
                     SwiftUI.Section {
@@ -429,7 +433,8 @@ struct NodeView: View {
                                 }
                             }
                         } header: {
-                            ListHeader("\(walk.edition): \(targets.count) \(walk.relations(targets.count))")
+                            // the count stays with its noun, so the heading breaks after the edition or not at all
+                            ListHeader("\(walk.edition): " + unbroken("\(targets.count) \(walk.relations(targets.count))"))
                         } footer: {
                             if let s = f.sources.first(where: { $0.id == walk.sourceId }) {
                                 MetaLine(parts: [s.publisher, SourceRows.checked(s.verification, store: model.store, labels: L)], separator: model.store.label("metaSeparator"), font: DS.style(.footnote))
@@ -541,7 +546,8 @@ struct BaselineView: View {
                     SwiftUI.Section {
                         ForEach(group.nodes) { NodeRow(framework: host, graph: graph, node: $0, counts: false, notes: Set(group.nodes.compactMap(\.note)).count > 1) }
                     } header: {
-                        ListHeader(BaselineView.groupLine(group.top, nodes: group.nodes, graph: graph))
+                        // the count stays with its noun, so the heading breaks after the name or not at all (Round 8)
+                        ListHeader(wholeAfter(": ", BaselineView.groupLine(group.top, nodes: group.nodes, graph: graph)))
                             .accessibilityIdentifier("baseline-group-\(group.top.id)")
                     }
                 }

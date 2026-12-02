@@ -136,7 +136,7 @@ open_screen() {
     stack) xcrun simctl launch "$udid" "$BUNDLE" "${path[@]}" -LensaticTab explore >/dev/null ;;
     # the Frameworks tab (Lensatic 2.0), and a play with its SP 800-53 links open (NIST's, so no list of MITRE's techniques)
     frameworks) xcrun simctl launch "$udid" "$BUNDLE" "${path[@]}" -LensaticTab frameworks >/dev/null ;;
-    links) xcrun simctl launch "$udid" "$BUNDLE" "${path[@]}" -LensaticNav play/insiders -LensaticLinksOpen >/dev/null ;;
+    links) xcrun simctl launch "$udid" "$BUNDLE" "${path[@]}" -LensaticNav play/insiders -LensaticLinksOpen -LensaticScrollTo play-links >/dev/null ;;
     matrix|functions) xcrun simctl launch "$udid" "$BUNDLE" "${path[@]}" -LensaticTab explore -LensaticExplore "$screen" >/dev/null ;;
     # the matrix scrolled to a function, as its jump row scrolls it (on a phone the row is then pinned at the top)
     matrix-jump) xcrun simctl launch "$udid" "$BUNDLE" "${path[@]}" -LensaticTab explore -LensaticExplore matrix \

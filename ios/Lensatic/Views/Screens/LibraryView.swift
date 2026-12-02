@@ -307,9 +307,11 @@ struct PlayView: View {
                 BookmarkButton(item: .play(id))
             } content: {
                 SummaryFirst(summary: p.summary, outline: p.outline, accent: Palette.accent)
-                // Round 3: the frameworks the play touches, each a way into the navigator
-                PlayLinksSection(playId: id)
+                // Round 8 (Ken's ruling of 1 December 2026): a play opens on its own text. The frameworks it touches
+                // (Round 3) follow the text, and one row under the outline says they are there and goes to them.
+                PlayLinksJump(playId: id)
                 BlocksView(blocks: p.blocks, accent: Palette.accent)
+                PlayLinksSection(playId: id).id(PlayLinksJump.anchor)
             }
             // a play opened counts as read on Home's playbook door (content release 1.0.1)
             .onAppear { model.progress.markRead(play: id) }

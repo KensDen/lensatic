@@ -166,6 +166,8 @@
     "dueToday": "Due today",
     "day": "day",
     "days": "days",
+    "daysTo": "days to {date}",
+    "dayTo": "day to {date}",
     "binds": "Binds",
     "verified": "Assessment",
     "size": "Size",

@@ -330,7 +330,7 @@ final class FrameworkTests: XCTestCase {
                     "baselinesOn", "baseline", "baselineCount", "useIt", "checkYourself", "compareWith", "connects", "onTheMap", "onTheMapLine",
                     "notInCatalog", "inBaselines", "referencedBy", "sideBySide", "howTheyConnect", "whereTheyOverlap", "noScoreTitle", "openEach",
                     "reached", "overlapRow", "mostIn", "answered", "whereYouStand", "doNext", "checkStart", "checkFinish", "checkAllInPlace", "cardOnly", "textAtSource", "landsEyebrow", "selfCheck", "nextAtEnd", "inFieldGuide", "jump",
-                    "checkNotAssessment", "startOver", "checkKept", "homeFrameworksTitle", "homeFrameworksLine", "homeCheck",
+                    "startOver", "daysTo", "dayTo", "checkKept", "homeFrameworksTitle", "homeFrameworksLine", "homeCheck",
                     // Round 3: the plays' links, a saved element's screen and the two-pane screen
                     "playsIn", "playsInLine", "playsThatTouch", "playsOn", "playsOnLine", "wholeFramework", "element", "elementsWord",
                     "storyAll", "storyStart", "showElements", "hideElements", "spelledOut", "openIt", "playsInWhole", "playsInWholeOnly",
@@ -371,6 +371,10 @@ final class FrameworkTests: XCTestCase {
         let d = try XCTUnwrap(lib.zeroTrustCountdown(store: store, today: day("2026-11-14")))
         XCTAssertTrue(CountdownCard.spoken(d, days: 320, labels: lib).hasPrefix("320 days: Target Level zero trust, 30 Sep 2027, "))
         XCTAssertEqual(CountdownCard.count(1, labels: lib), "1 day")
+        // Round 8: beside the dial, which holds the number, the line does not say it again
+        XCTAssertEqual(CountdownCard.line(d, days: 320, labels: lib).first, "days to 30\u{00A0}Sep\u{00A0}2027")
+        XCTAssertEqual(CountdownCard.line(d, days: 1, labels: lib).first, "day to 30\u{00A0}Sep\u{00A0}2027")
+        XCTAssertEqual(CountdownCard.line(d, days: 0, labels: lib).prefix(2), ["Due today", "30 Sep 2027"])
         XCTAssertEqual(CountdownCard.count(0, labels: lib), "Due today")
         // Home's countdown opens the framework that sets it
         XCTAssertEqual(model.zeroTrustCountdown(today: day("2026-11-14"))?.frameworkId, "dod-zt")
@@ -656,7 +660,8 @@ final class FrameworkTests: XCTestCase {
         let csf = try XCTUnwrap(lib.links(forPlay: "insiders").first { $0.frameworkId == "csf20" })
         XCTAssertEqual(lib.countLine(csf), "\(csf.nodeIds.count) Subcategories")
         let mixed = try XCTUnwrap(lib.links(forPlay: "insiders").first { $0.frameworkId == "sp800-53" })
-        XCTAssertEqual(lib.countLine(mixed), "\(mixed.nodeIds.count) Controls and Enhancements")
+        // elements at more than one level are counted as elements (Round 8: the two level names broke across lines)
+        XCTAssertEqual(lib.countLine(mixed), "\(mixed.nodeIds.count) elements")
         XCTAssertEqual(lib.countLine(PlayLinks.Link(frameworkId: "sp800-53", nodeIds: ["AC-6"], line: ".")), "1 Control")
         XCTAssertNil(lib.countLine(try XCTUnwrap(lib.links(forPlay: "resources").first)))
         XCTAssertEqual(PlaysOnFrameworkView.countLine(3, of: 35, labels: lib), "3 of the 35 plays touch it")

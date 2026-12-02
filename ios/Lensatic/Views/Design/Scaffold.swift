@@ -62,13 +62,21 @@ struct DetailScreen<Trailing: View, Content: View>: View {
 struct ListScreen<Body: View>: View {
     var eyebrow: String?
     let title: String
+    /// The title as VoiceOver says it, where that is more than what is drawn (an element's identifier with its level).
+    var spoken: String?
     var identifier: String
+    /// Whether the screen's first section has a header of its own (Round 8): the header then stands in the gap the
+    /// list leaves above a section, and no more is added after the title's clearance.
+    var firstHasHeader = false
     /// What the bookmark beside the way back saves (Lensatic 2.0, Round 2: a framework's screen); none on most screens.
     var saves: SavedItem?
     @ViewBuilder var sections: Body
     @Environment(\.dismiss) private var dismiss
     /// The first screen of the iPad's detail pane (Round 3): there is nothing to go back to, so no way back is drawn.
     @Environment(\.paneRoot) private var paneRoot
+    /// How far the title's last line stands above the header row's lower edge (Round 8), and the gap left under the row.
+    static var cornerClear: CGFloat { 18 }
+    static var afterHeader: CGFloat { 17 }
 
     var body: some View {
         List {
@@ -95,14 +103,20 @@ struct ListScreen<Body: View>: View {
                             if let eyebrow { Eyebrow(text: eyebrow, small: true) }
                             Text(keepWhole(title)).font(DS.cardTitle).foregroundStyle(Palette.fg)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityLabel(spoken ?? title)
                                 .accessibilityAddTraits(.isHeader)
                                 .accessibilityIdentifier("screen-title")
                         }
                     }
+                    // Round 8: the title's last line stands clear of the row's rounded lower corner, which cut the
+                    // first letter's foot (the A of About, the F of Framework); the section then sits closer to what
+                    // follows, so the screen's first card stays where it was
+                    .padding(.bottom, ListScreen.cornerClear)
                     .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 4, trailing: 0))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                 }
+                .listSectionSpacing(firstHasHeader ? 0 : ListScreen.afterHeader)
                 sections
             }
             .lxRows()

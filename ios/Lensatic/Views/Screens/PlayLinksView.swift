@@ -19,7 +19,7 @@ struct PlayLinksSection: View {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     SectionLabel(text: L.label("playsIn"))
-                    Text(L.linkLine(forPlay: playId))
+                    Text(wholeAfterComma(L.linkLine(forPlay: playId)))
                         .font(DS.caption).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("play-links-count")
                 }
@@ -46,6 +46,45 @@ struct PlayLinksSection: View {
             // -LensaticLinksOpen opens the first framework's elements, for the captures
             .onAppear { if CommandLine.arguments.contains("-LensaticLinksOpen"), let first = links.first(where: { !$0.nodeIds.isEmpty }) { open.insert(first.frameworkId) } }
             #endif
+        }
+    }
+}
+
+/// The row near a play's top that goes to its framework links, which follow the play's own text (Round 8): the
+/// section's name, its count, and an arrow down. Nothing where the play has no links.
+struct PlayLinksJump: View {
+    static let anchor = "play-links"
+    @Environment(AppModel.self) private var model
+    @Environment(\.scrollProxy) private var proxy
+    let playId: String
+
+    var body: some View {
+        let L = model.frameworks
+        if !L.links(forPlay: playId).isEmpty {
+            Button {
+                withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy?.scrollTo(PlayLinksJump.anchor, anchor: .top) }
+            } label: {
+                // the Outline row's anatomy just above it: the name, its count, and a chevron, here turned down
+                HStack {
+                    Text(L.label("playsIn")).font(DS.stepStrong).foregroundStyle(Palette.fg)
+                    // the count of frameworks, as the Outline's count of sections ("8 frameworks"); the full line is
+                    // the section's own head, below
+                    Text("\(L.links(forPlay: playId).count) \(L.links(forPlay: playId).count == 1 ? "framework" : "frameworks")").font(DS.caption).foregroundStyle(Palette.fg2)
+                    Spacer(minLength: 4)
+                    Chevron().rotationEffect(.degrees(90))
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44)
+                .padding(.horizontal, 12)
+                .card()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(L.label("playsIn")), \(L.linkLine(forPlay: playId))")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Goes to the section")
+            .accessibilityIdentifier("play-links-jump")
         }
     }
 }

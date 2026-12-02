@@ -95,16 +95,28 @@ extension LensaticUITests {
     func testAPlayLeadsIntoTheNavigatorAndBack() throws {
         launch(door: nil, ["-LensaticNav", "play/insiders"])
         XCTAssertTrue(element("play-screen").waitForExistence(timeout: 10))
+        // Round 8 (Ken's ruling of 1 December 2026): a play opens on its own text. Its framework links follow the text,
+        // and a row under the outline names them and goes to them
+        let jump = element("play-links-jump")
+        XCTAssertTrue(jump.waitForExistence(timeout: 5), "the row that goes to the play's framework links")
+        XCTAssertTrue(jump.label.contains("frameworks"), jump.label)
+        XCTAssertLessThan(jump.frame.minY, tabBarTop(), "and it is on the play's first screen")
+        jump.tap()
+        sleep(1)  // the scroll settles
         XCTAssertTrue(reveal("play-links-count", in: "play-screen").label.contains("frameworks"), element("play-links-count").label)
         let head = reveal("play-link-aml", in: "play-screen")
         XCTAssertEqual(head.value as? String, "Collapsed")
         XCTAssertTrue(head.label.contains("ATLAS"), head.label)
-        try auditScreen("play-screen")
+        // the links are far down the play now: contrast is read first, with the page at rest, since the audit's text
+        // size pass shortens the page and leaves it at another place (as on the other long screens)
+        try auditScreen("play-screen", types: .contrast)
+        try auditScreen("play-screen", types: XCUIAccessibilityAuditType.all.subtracting(.contrast))
         head.tap()
         XCTAssertEqual(element("play-link-aml").value as? String, "Expanded")
         let row = reveal("play-link-aml-AML.T0080", in: "play-screen")
         XCTAssertEqual(row.label, "AML.T0080 AI Agent Context Poisoning")
-        try auditScreen("play-screen")
+        try auditScreen("play-screen", types: .contrast)
+        try auditScreen("play-screen", types: XCUIAccessibilityAuditType.all.subtracting(.contrast))
         XCTAssertTrue(reveal("play-links-basis", in: "play-screen").label.contains("own reading"), "the screen says whose reading the links are")
         tap("play-link-aml-AML.T0080", in: "play-screen")
         XCTAssertTrue(element("node-screen").waitForExistence(timeout: 5), "an element opens from the play")
@@ -281,7 +293,8 @@ extension LensaticUITests {
         launch(door: nil, ["-LensaticNav", "framework/csf20"])
         XCTAssertTrue(element("framework-screen").waitForExistence(timeout: 10))
         XCTAssertEqual(title(), "NIST Cybersecurity Framework 2.0")
-        XCTAssertFalse(element("framework-purpose").label.isEmpty)
+        // Round 8: the screen leads with what the card did not say, what the framework holds
+        XCTAssertTrue(element("framework-lead").exists, "the screen leads with what the framework holds")
         try auditScreen("framework-screen")
         tap("node-row-GV", in: "framework-screen")
         XCTAssertTrue(element("node-screen").waitForExistence(timeout: 5))

@@ -459,16 +459,19 @@ struct ChangeRow: View {
         if inList, let action = item.action {
             // one of Lensatic's own headlines (Round 3): the row runs its action, and looks like the rows around it
             Button { model.run(action) } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    if isNew { Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
-                    VStack(alignment: .leading, spacing: 2) {
-                        if isNew { Text("New").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
-                        Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
-                        metaLine(DS.style(.footnote))
+                // the chevron at the row's middle, where the list's own sits on the rows beside it (Round 8)
+                HStack(spacing: 10) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        if isNew { Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
+                        VStack(alignment: .leading, spacing: 2) {
+                            if isNew, !kindSaysNew { Text("New").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
+                            Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
+                            metaLine(DS.style(.footnote))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
                     Chevron()
                 }
                 .padding(.vertical, 2)
@@ -479,21 +482,28 @@ struct ChangeRow: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("change-\(item.id)")
         } else if inList {
-            NavigationLink(value: item.opens) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    if isNew { Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
-                    VStack(alignment: .leading, spacing: 2) {
-                        if isNew { Text("New").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
-                        Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
-                        metaLine(DS.style(.footnote))
+            // a pushed row with the same chevron as the headlines' rows above it (Round 8: the list's own was dimmer)
+            Button { model.push(item.opens) } label: {
+                HStack(spacing: 10) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        if isNew { Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
+                        VStack(alignment: .leading, spacing: 2) {
+                            if isNew, !kindSaysNew { Text("New").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
+                            Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
+                            metaLine(DS.style(.footnote))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Chevron()
                 }
                 .padding(.vertical, 2)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("change-\(item.id)")
         } else {
             card
@@ -524,10 +534,20 @@ struct ChangeRow: View {
         .accessibilityIdentifier("change-\(item.id)")
     }
 
+    /// Whether the kind's own words begin with New ("New in Lensatic", "New link"), so an unread row needs no second New.
+    private var kindSaysNew: Bool { item.kind.label.hasPrefix("New") }
+
     /// The line under the title: its parts kept whole, on one line where they fit and otherwise broken between parts,
     /// with no dot at the start of a line (Round 7).
     private func metaLine(_ font: Font) -> MetaLine {
         let sep = model.store.label("metaSeparator")
+        // Round 8: in the What Changed list a row is under its day's header and its title names its entry, so the
+        // line is the kind of change and nothing more. An unread row's kind is in the accent ("New in Lensatic",
+        // "New link"): it is the row's New, said once.
+        if inList {
+            let marked = isNew && kindSaysNew
+            return MetaLine(parts: [item.kind.label], separator: sep, font: marked ? DS.style(.footnote, .semibold) : font, color: marked ? Palette.accent : Palette.fg2)
+        }
         return MetaLine(parts: Changes.line(item, store: model.store).components(separatedBy: sep), separator: sep, font: font)
     }
 }
@@ -545,7 +565,7 @@ struct ChangesListView: View {
         let changes = model.changes
         let viewed = viewedAtOpen ?? model.progress.state.changesViewed
         let shown = showChecks ? changes.items : changes.news
-        ListScreen(title: "What Changed", identifier: "changes-screen") {
+        ListScreen(title: "What Changed", identifier: "changes-screen", firstHasHeader: true) {
             SwiftUI.Section {
                 // one control VoiceOver reads as a named switch: the system Toggle exposes its inner switch without a name (R5)
                 Button { showChecks.toggle() } label: {

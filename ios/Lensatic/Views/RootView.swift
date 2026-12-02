@@ -16,6 +16,7 @@ struct RootView: View {
         .sheet(isPresented: Binding(get: { model.changingDoor && picked }, set: { if !$0 { model.changingDoor = false } })) {
             WelcomeView(isChange: true)
                 .environment(model)
+                .tallOnPad()
         }
         .fullScreenCover(isPresented: Binding(get: { model.changingDoor && !picked }, set: { if !$0 { model.changingDoor = false } })) {
             WelcomeView(isFirst: true)

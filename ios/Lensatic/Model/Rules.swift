@@ -31,9 +31,36 @@ struct Rules: Sendable {
             if let d = node as? [String: Any] { return d.mapValues(walk) }
             return node
         }
-        let tree = walk(try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]))
+        var tree = walk(try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]))
+        // in the app, the app is Lensatic: where the shared content names the website's map section, the app says
+        // its own name. What only the website shows (its pages, the changelog, the section's own labels) is kept.
+        let root = tree as? [String: Any]
+        if let to = (root?["meta"] as? [String: Any])?["name"] as? String,
+           let from = ((root?["ui"] as? [String: Any])?["labels"] as? [String: Any])?["mapName"] as? String {
+            tree = renamed(tree, from: from, to: to, keeping: [["pages"], ["meta", "changelog"], ["ui", "labels", "mapName"],
+                                                               ["ui", "labels", "mapEyebrow"], ["ui", "labels", "pagesContentVersion"]])
+        }
         let again = try JSONSerialization.data(withJSONObject: tree, options: [.sortedKeys])
         return (try Strict.decode(Content.self, from: again), tree)
+    }
+
+    /// A JSON tree with one name replaced by another in every string, except under the paths kept (Round 8, Ken's
+    /// ruling of 1 December 2026: in the app, the app is Lensatic. The website's map section is named Framework Maps,
+    /// and the content the two share says so where it means the map; the app says Lensatic there).
+    static func renamed(_ node: Any, from: String, to: String, keeping: [[String]] = [], path: [String] = []) -> Any {
+        guard !from.isEmpty, from != to, !keeping.contains(path) else { return node }
+        if let s = node as? String { return s.replacingOccurrences(of: from, with: to) }
+        if let a = node as? [Any] { return a.map { renamed($0, from: from, to: to, keeping: keeping, path: path) } }
+        if let d = node as? [String: Any] {
+            return Dictionary(uniqueKeysWithValues: d.map { ($0.key, renamed($0.value, from: from, to: to, keeping: keeping, path: path + [$0.key])) })
+        }
+        return node
+    }
+
+    /// The same for a file of its own (the guide and the playbook, which the library reads).
+    static func renamed(_ data: Data, from: String, to: String) throws -> Data {
+        guard !from.isEmpty, from != to else { return data }
+        return try JSONSerialization.data(withJSONObject: renamed(try JSONSerialization.jsonObject(with: data), from: from, to: to), options: [.sortedKeys])
     }
 
     // MARK: source formatting

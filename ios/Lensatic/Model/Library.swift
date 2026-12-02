@@ -21,9 +21,13 @@ final class Library: Sendable {
 
     init(guide: Data, plays: Data, site: Data) throws {
         let decoder = JSONDecoder()
-        self.guide = try decoder.decode(Guide.self, from: guide)
-        self.plays = try decoder.decode(Plays.self, from: plays)
-        self.site = try decoder.decode(SiteNames.self, from: site)
+        let names = try decoder.decode(SiteNames.self, from: site)
+        // in the app, the app is Lensatic (Round 8): where the guide or a play names the website's map section, the
+        // app says its own name
+        let said = names.section("maps")?.name ?? ""
+        self.guide = try decoder.decode(Guide.self, from: Rules.renamed(guide, from: said, to: names.name))
+        self.plays = try decoder.decode(Plays.self, from: Rules.renamed(plays, from: said, to: names.name))
+        self.site = names
     }
 
     // MARK: the guide
@@ -241,6 +245,8 @@ struct SiteNames: Decodable, Sendable {
     /// The hub's byline ("By Ken Connell"), which the plays screen's "as of" line opens with (Round 4).
     struct Byline: Decodable, Sendable { let text: String }
     let byline: Byline?
+    /// The umbrella's own name, and the app's (Lensatic).
+    let name: String
     struct SectionInfo: Decodable, Sendable {
         let key: String
         let name: String

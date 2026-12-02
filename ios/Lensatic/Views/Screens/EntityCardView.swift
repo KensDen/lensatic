@@ -29,7 +29,8 @@ struct EntityCardView: View {
 
     private func card(_ e: Entity) -> some View {
         let facts = EntityFacts(e, store: model.store)
-        return ScrollView {
+        return ScrollViewReader { proxy in
+        ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
                         Button { dismiss() } label: { CircleIconLabel(icon: .chevronLeft) }
@@ -100,6 +101,7 @@ struct EntityCardView: View {
                             .lxCard()
                             .padding(.top, -8)
                             .accessibilityIdentifier("type-meaning")
+                            .id("type-meaning")
                     }
                     // the card's lists (build 6: the section 7 rule): what it answers, and what it goes with, each in the one
                     // card style under a header in the system's type
@@ -156,6 +158,25 @@ struct EntityCardView: View {
         // a container of its own, so the identifier names the card and the controls in its pinned foot keep theirs
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("entity-card-\(e.id)")
+        // Round 8: the Type tile's meaning comes into view when it opens. At the larger text sizes it opened under
+        // the pinned foot, so a tap on the tile seemed to do nothing.
+        .onChange(of: showType) { _, shown in
+            guard shown else { return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(50))
+                withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("type-meaning", anchor: .center) }
+            }
+        }
+        #if DEBUG
+        // -LensaticType opens the meaning at launch, before the first layout: the captures scroll to it once it is there
+        .task {
+            if CommandLine.arguments.contains("-LensaticType") {
+                try? await Task.sleep(for: .milliseconds(700))
+                proxy.scrollTo("type-meaning", anchor: .center)
+            }
+        }
+        #endif
+        }
     }
 
     private func footer(_ e: Entity, _ facts: EntityFacts) -> some View {

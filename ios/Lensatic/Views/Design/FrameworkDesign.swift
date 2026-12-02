@@ -125,8 +125,8 @@ struct CountdownCard: View {
             CountdownDial(days: days, base: compact ? 48 : 60)
             VStack(alignment: .leading, spacing: 2) {
                 Text(deadline.label).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
-                MetaLine(parts: [CountdownCard.count(days, labels: L), Rules.formatDate(deadline.date), deadline.binds],
-                         separator: model.store.label("metaSeparator"))
+                // Round 8: the dial holds the number, so the line does not say it again: "days to 30 Sep 2027"
+                MetaLine(parts: CountdownCard.line(deadline, days: days, labels: L), separator: model.store.label("metaSeparator"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading)
@@ -136,6 +136,13 @@ struct CountdownCard: View {
         .lxCard(vertical: compact ? 12 : 16)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(CountdownCard.spoken(deadline, days: days, labels: L))
+    }
+
+    /// Beside the dial: "days to 30 Sep 2027" (or "day to", or "Due today" and the date), then who it binds.
+    static func line(_ d: DatedDeadline, days: Int, labels L: FrameworkLibrary) -> [String] {
+        let date = Rules.formatDate(d.date)
+        guard days != 0 else { return [L.label("dueToday"), date, d.binds] }
+        return [L.label(days == 1 ? "dayTo" : "daysTo").replacingOccurrences(of: "{date}", with: unbroken(date)), d.binds]
     }
 
     /// "320 days", "1 day", or "Due today".

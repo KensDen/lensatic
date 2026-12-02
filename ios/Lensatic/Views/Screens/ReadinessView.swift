@@ -31,24 +31,32 @@ struct ReadinessView: View {
                         Text(L.label("answered").replacingOccurrences(of: "{n}", with: "\(result.answered)").replacingOccurrences(of: "{m}", with: "\(result.total)"))
                             .font(DS.style(.headline)).foregroundStyle(Palette.fg)
                             .accessibilityIdentifier("check-answered")
-                        ProgressView(value: Double(result.answered), total: Double(max(result.total, 1))).tint(Palette.accent).accessibilityHidden(true)
-                        (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 14))) {
-                            ForEach(check.answers) { a in
-                                Text("\(result.counts[a.id] ?? 0) \(a.label)").font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                        // Round 8: until the first answer the card is this one line, so the first question and its
+                        // answers are on the first screen; the bar, the tally and the line about the next steps come
+                        // with the first answer. They sit above the questions, so they move no question under a finger
+                        // by more than their own height, once.
+                        if result.answered > 0 {
+                            ProgressView(value: Double(result.answered), total: Double(max(result.total, 1))).tint(Palette.accent).accessibilityHidden(true)
+                            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 14))) {
+                                ForEach(check.answers) { a in
+                                    Text("\(result.counts[a.id] ?? 0) \(a.label)").font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                                }
                             }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("check-tally")
                         }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("check-tally")
                     }
                     .padding(.vertical, 4)
                     // the next steps come after the questions, so an answer never moves the question under the finger
-                    Text(L.label("nextAtEnd")).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if result.answered > 0 {
+                        Text(L.label("nextAtEnd")).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 } header: {
                     ListHeader(L.label("whereYouStand"))
-                } footer: {
-                    ListNote(L.label("checkNotAssessment"))
                 }
+                // (Round 8: the screen says once that it is not an assessment, in its first card; the footnote that
+                // said it again here is gone)
                 // the questions, under the framework's top-level nodes (or each question's own parent), in the framework's order
                 ForEach(ReadinessView.groups(check, graph), id: \.id) { group in
                     SwiftUI.Section {
