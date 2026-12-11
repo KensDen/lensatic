@@ -486,12 +486,27 @@ struct Door: Decodable, Sendable {
     struct Step: Decodable, Sendable {
         let order: Int
         /// The step in a few words, and the condition it applies under when it has one (content 1.2.18, the app's path).
+        /// A step's title is a title, so the app shows it in Title Case wherever it shows it (Round 9, Ken's nit 1); the
+        /// content, which the website shares, writes it as a sentence.
         let title: String
         let when: String?
         let layerId: String
         let entityIds: [String]
         let text: String
         let verification: Authored
+
+        private enum CodingKeys: String, CodingKey { case order, title, when, layerId, entityIds, text, verification }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            order = try c.decode(Int.self, forKey: .order)
+            title = TitleCase.apply(try c.decode(String.self, forKey: .title))
+            when = try c.decodeIfPresent(String.self, forKey: .when)
+            layerId = try c.decode(String.self, forKey: .layerId)
+            entityIds = try c.decode([String].self, forKey: .entityIds)
+            text = try c.decode(String.self, forKey: .text)
+            verification = try c.decode(Authored.self, forKey: .verification)
+        }
     }
 
     struct Landing: Decodable, Sendable {

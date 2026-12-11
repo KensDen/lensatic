@@ -99,6 +99,7 @@ struct FrameworksView: View {
     private func jumpChip(_ g: FrameworkCatalog.Group, _ proxy: ScrollViewProxy, shown: Bool = true) -> some View {
         Button {
             withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo("group-\(g.id)", anchor: .top) }
+            Spoken.arrived(g.name)
         } label: {
             Text(g.name).font(DS.chip).foregroundStyle(Palette.fg)
                 .padding(.horizontal, 14)
@@ -117,12 +118,19 @@ struct FrameworksView: View {
     /// Shows every group, or folds them back into one row.
     private var jumpToggle: some View {
         Button { allGroups.toggle() } label: {
-            Image(systemName: allGroups ? "chevron.up" : "ellipsis").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .frame(width: 44, height: 44)
-                .background(Palette.bg3, in: Circle())
-                .overlay(Circle().strokeBorder(Palette.line, lineWidth: 1))
-                .contentShape(Circle())
+            // Round 9: the chip says what it does in words, with the mark of a thing that opens here. An ellipsis in a
+            // circle read as a menu of more actions
+            HStack(spacing: 5) {
+                Text("All").font(DS.chip)
+                Image(systemName: "chevron.down").font(.caption.weight(.semibold)).rotationEffect(.degrees(allGroups ? 180 : 0))
+            }
+            .foregroundStyle(Palette.accent)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(Palette.bg3, in: Capsule())
+            .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("All groups")
@@ -250,19 +258,18 @@ struct FrameworksView: View {
             Button {
                 if let a = model.compareA, let b = model.compareB, a != b { open(.pair(a, b)) }
             } label: {
-                Text(L.label("compareOpen")).font(DS.style(.subheadline, .semibold))
-                    // ready: the primary button. Not yet ready: quiet, the secondary text on the inset fill, since it does
-                    // nothing until two are picked and the accent says "tap now" (the fresh-eyes review, second pass);
-                    // still at full contrast, and never dimmed
+                // ready: the primary button. Not yet ready (Round 9): no button shape at all, only the line that says
+                // what to do first, at full contrast. A quiet box reading "Compare These Two" looked like a button that
+                // was ready and did nothing when tapped; its reason was only a VoiceOver hint
+                Text(ready ? L.label("compareOpen") : L.label("compareHint"))
+                    .font(ready ? DS.style(.subheadline, .semibold) : DS.style(.footnote))
                     .foregroundStyle(ready ? Palette.onAccent : Palette.fg2)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(ready ? Palette.accent : Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(ready ? Palette.accent : Palette.line, lineWidth: 1))
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: ready ? .center : .leading)
+                    .background(ready ? Palette.accent : Color.clear, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            // not disabled: the system dims a disabled control below the contrast floor. Until two are picked the button
-            // does nothing, looks quiet and says why
+            .accessibilityLabel(L.label("compareOpen"))
             .accessibilityHint(ready ? "" : L.label("compareHint"))
             .accessibilityIdentifier("compare-open")
         }
@@ -399,7 +406,12 @@ struct ComparisonCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ComparePair(a: a, b: b, nameA: comparison.aName, nameB: comparison.bName)
+            // Round 9: the card opens the comparison, so it shows the chevron
+            HStack(alignment: .center, spacing: 12) {
+                ComparePair(a: a, b: b, nameA: comparison.aName, nameB: comparison.bName)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Chevron()
+            }
             Text(comparison.verdict).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.leading)

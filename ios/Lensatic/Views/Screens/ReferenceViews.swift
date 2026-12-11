@@ -32,15 +32,7 @@ struct GlossarySheetView: View {
     var body: some View {
         let screen = model.screen("glossary-\(slug)") { GlossaryScreen(store: model.store, only: slug) }
         BottomSheet {
-            HStack {
-                Text(model.store.navTitle(.glossary)).font(DS.style(.title3)).foregroundStyle(Palette.fg).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button { model.glossaryEntry = nil } label: {
-                    Text("Done").font(DS.style(.body)).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("glossary-done")
-            }
+            SheetHeader(title: model.store.navTitle(.glossary), doneId: "glossary-done") { model.glossaryEntry = nil }
             ForEach(screen.items, id: \.slug) { item in GlossaryItemView(item: item, prose: screen.prose).lxCard() }
         }
     }
@@ -155,15 +147,7 @@ struct StorySheet: View {
     var body: some View {
         let s = model.screen("about") { AboutScreen(store: model.store) }
         BottomSheet {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Why \u{201C}\(s.name)\u{201D}").font(DS.style(.title3)).foregroundStyle(Palette.fg).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button { dismiss() } label: {
-                    Text("Done").font(DS.style(.body)).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("story-done")
-            }
+            SheetHeader(title: "Why \u{201C}\(s.name)\u{201D}", doneId: "story-done") { dismiss() }
             NameStory(screen: s)
         }
         // the photo and two paragraphs are longer than a phone's half sheet: the story opens at full height, on the
@@ -174,8 +158,8 @@ struct StorySheet: View {
     }
 }
 
-/// About Lensatic (Home, About): the name and versions, the tagline and zero trust as the spine, the story of the name
-/// with the maker's photo, what the map is and is not, the counts, how it was built, and the links. A system inset-grouped
+/// About Lensatic (Home's closing row): what the app does, the versions, the row to the story of the name (the photo
+/// and the story are in its sheet only), what the map is and is not, the counts, how it was built, and the links. A system inset-grouped
 /// list (build 6: the section 7 rule).
 struct AboutView: View {
     @Environment(AppModel.self) private var model
@@ -184,21 +168,20 @@ struct AboutView: View {
     var body: some View {
         let s = model.screen("about") { AboutScreen(store: model.store) }
         let sep = model.store.label("metaSeparator")
-        // no eyebrow: the screen is Lensatic's own About, not the map's. Since build 6 Home has a row for the story of the
-        // name and a row for About, so this screen takes the About row's name and the story keeps its own heading below
+        // no eyebrow: the screen is Lensatic's own About, not the map's; it takes the name of Home's row to it
         ListScreen(title: model.store.label("homeAbout").replacingOccurrences(of: "{name}", with: s.name), identifier: "about-screen") {
+            // Round 9 (Ken's nit 4): one plain card on what the app does, the wayfinder line and zero trust as the
+            // spine, each said here once (the tagline is Home's masthead); then the version line
             SwiftUI.Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    // the locked tagline, then zero trust as the spine of the map in one sentence (content release 1.0.1, 3.2)
-                    let meta = model.store.content.meta
-                    Text(keepWhole("\(meta.tagline) \(meta.ztSpine)")).font(DS.style(.body)).foregroundStyle(Palette.fg)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("about-tagline")
-                    // each part kept whole, the release date with the word before it, and each dot with the part after it (R5)
-                    MetaLine(parts: s.version.components(separatedBy: sep), separator: sep, font: DS.style(.footnote))
-                        .accessibilityIdentifier("about-version")
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(s.intro, id: \.self) { ProseText(run: s.prose[$0], font: DS.style(.body), mono: DS.style(.body), color: Palette.fg) }
                 }
                 .padding(.vertical, 4)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("about-intro")
+                // each part kept whole, the release date with the word before it, and each dot with the part after it (R5)
+                MetaLine(parts: s.version.components(separatedBy: sep), separator: sep, font: DS.style(.footnote))
+                    .accessibilityIdentifier("about-version")
             }
             // Round 8 (Ken's ruling of 28 November 2026): the story of the name is one compact row here, a small
             // picture of the compass, its heading, one line and a chevron. The photo shows full size only in the
@@ -269,6 +252,10 @@ struct AboutView: View {
             }
         }
         .sheet(isPresented: $showStory) { StorySheet().environment(model).tint(Palette.accent) }
+        #if DEBUG
+        // -LensaticStory opens the story of the name at launch, for the tests and screenshots
+        .onAppear { if CommandLine.arguments.contains("-LensaticStory") { showStory = true } }
+        #endif
     }
 
     /// An outside address as a list row: its name in the link colour and the mark of a link that leaves the screen. It

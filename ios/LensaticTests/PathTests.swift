@@ -50,7 +50,7 @@ final class PathTests: XCTestCase {
         XCTAssertEqual(p.next([1, 2])?.order, 3)
         XCTAssertEqual(p.next([1, 3])?.order, 2, "a step skipped earlier comes back as the next one")
         XCTAssertNil(p.next(Set(1...7)))
-        XCTAssertEqual(p.next([1, 2])?.title, "Add zero trust for operational tech")
+        XCTAssertEqual(p.next([1, 2])?.title, "Add Zero Trust for Operational Tech")
         XCTAssertEqual(p.next([1, 2])?.when, "If you own control systems")
     }
 
@@ -231,7 +231,7 @@ final class PathTests: XCTestCase {
     }
 
     /// R5 (item 16): a reader on Everyone Else, which content 1.2.21 split in two, picks again on the welcome screen
-    /// once, and keeps what they saved, their guide weeks and their last view of What Changed.
+    /// once, and keeps what they saved and their guide weeks (the file's older key for What Changed, cut in Round 9, is left unread).
     func testTheRetiredTrailheadAsksForAPickAndKeepsEverythingElse() throws {
         let file = #"{"door":"other","checked":{"dow":[1]},"saved":["entity:csf20","play:x"],"weeks":{"core":[1]},"changesViewed":{"through":"1.2.20","on":"2026-10-27"}}"#
         let state = ProgressStore.state(from: Data(file.utf8))
@@ -239,7 +239,6 @@ final class PathTests: XCTestCase {
         XCTAssertEqual(state.checked, ["dow": [1]])
         XCTAssertEqual(state.saved, ["entity:csf20", "play:x"])
         XCTAssertEqual(state.weeks, ["core": [1]])
-        XCTAssertEqual(state.changesViewed?.through, "1.2.20")
         // the app reads the trailhead through Door.ID, so Home's Framework Maps door asks the question again
         XCTAssertNil(state.door.flatMap(Door.ID.init(rawValue:)))
     }

@@ -2,8 +2,7 @@ import Foundation
 import Observation
 
 /// The reader's progress, kept on this device only (the redesign, R1 to R3): the trailhead they picked, for each
-/// trailhead the steps they checked off, the items they saved, the guide's weeks they marked done, and their last view of
-/// What Changed. One small JSON file, written atomically and protected by the device's data protection. From R3 it sits
+/// trailhead the steps they checked off, the items they saved and the guide's weeks they marked done. One small JSON file, written atomically and protected by the device's data protection. From R3 it sits
 /// in the App Group's container, which only the app and its own widget can open, so the widget can show the next step;
 /// a file an earlier build kept in the app's own Application Support folder moves there once, whole. There is no account,
 /// nothing leaves the device, and no API the privacy manifest would declare is used. This is the app's only file write
@@ -21,8 +20,6 @@ final class ProgressStore {
         var saved: [String] = []
         /// The guide's weeks marked done: the core's under "core", a track's under the track's id.
         var weeks: [String: [Int]] = [:]
-        /// The reader's last view of What Changed (R3): the content release it showed and the day; nil before any.
-        var changesViewed: ChangesViewed?
         /// The plays the reader has opened (content release 1.0.1): the Library's progress line counts them.
         var playsRead: [String] = []
         /// The reader's last searches, newest first, at most `recentLimit` (content release 1.0.1): Search's Recent list.
@@ -36,21 +33,13 @@ final class ProgressStore {
         /// Automatic, build 6's behaviour.
         var widgetDeadline: String?
 
-        struct ChangesViewed: Codable, Equatable, Sendable {
-            /// The content release the list was cleared at (contentVersion): items of later releases are new.
-            var through: String
-            /// The day of that view, as an ISO date (2026-10-27).
-            var on: String
-        }
-
         init(door: String? = nil, checked: [String: [Int]] = [:], saved: [String] = [], weeks: [String: [Int]] = [:],
-             changesViewed: ChangesViewed? = nil, playsRead: [String] = [], recent: [String] = [],
+             playsRead: [String] = [], recent: [String] = [],
              readiness: [String: [String: String]] = [:], frameworksCompact: Bool = false, widgetDeadline: String? = nil) {
             self.door = door
             self.checked = checked
             self.saved = saved
             self.weeks = weeks
-            self.changesViewed = changesViewed
             self.playsRead = playsRead
             self.recent = recent
             self.readiness = readiness
@@ -58,16 +47,17 @@ final class ProgressStore {
             self.widgetDeadline = widgetDeadline
         }
 
-        private enum CodingKeys: String, CodingKey { case door, checked, saved, weeks, changesViewed, playsRead, recent, readiness, frameworksCompact, widgetDeadline }
+        private enum CodingKeys: String, CodingKey { case door, checked, saved, weeks, playsRead, recent, readiness, frameworksCompact, widgetDeadline }
 
-        /// A file from before saved items and weeks (R1), or before What Changed (R2), reads with none of them.
+        /// A file from before saved items and weeks (R1) reads with none of them. A file an earlier build wrote may
+        /// carry the day What Changed was last viewed (R3 to build 9); the key is not read, and the next save drops it
+        /// (Round 9: the list left the app).
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             door = try c.decodeIfPresent(String.self, forKey: .door)
             checked = try c.decodeIfPresent([String: [Int]].self, forKey: .checked) ?? [:]
             saved = try c.decodeIfPresent([String].self, forKey: .saved) ?? []
             weeks = try c.decodeIfPresent([String: [Int]].self, forKey: .weeks) ?? [:]
-            changesViewed = try c.decodeIfPresent(ChangesViewed.self, forKey: .changesViewed)
             playsRead = try c.decodeIfPresent([String].self, forKey: .playsRead) ?? []
             recent = try c.decodeIfPresent([String].self, forKey: .recent) ?? []
             readiness = try c.decodeIfPresent([String: [String: String]].self, forKey: .readiness) ?? [:]
@@ -90,7 +80,7 @@ final class ProgressStore {
 
     /// The saved state, or a fresh one when there is no file or it cannot be read. A trailhead the content no longer has
     /// (Everyone Else, "other", which content 1.2.21 split in two) is let go, so the reader picks again on the welcome
-    /// screen, once; everything else in the file (saved items, weeks, What Changed) stays.
+    /// screen, once; everything else in the file (saved items, weeks) stays.
     nonisolated static func state(from data: Data?) -> State {
         var state = data.flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
         if let door = state.door, Door.ID(rawValue: door) == nil {
@@ -246,20 +236,6 @@ final class ProgressStore {
     func setWidgetDeadline(_ id: String?) {
         guard state.widgetDeadline != id else { return }
         state.widgetDeadline = id
-        save()
-    }
-
-    // MARK: What Changed
-
-    /// Clear What Changed: the reader has seen everything up to this content release, on this day.
-    func viewChanges(through release: String, on day: String) {
-        state.changesViewed = State.ChangesViewed(through: release, on: day)
-        save()
-    }
-
-    /// Forget the last view of What Changed (a Debug launch argument uses it, for the tests and screenshots).
-    func setChangesViewed(_ viewed: State.ChangesViewed?) {
-        state.changesViewed = viewed
         save()
     }
 

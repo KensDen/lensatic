@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The redesign's icons, drawn from the mockups' own SVG paths on a 24-point grid (handoffs, the R1 mockups), so the
 /// app shows the same marks the approved screens show. Each icon is one or more path strings; `SVGPath` reads them.
@@ -67,6 +68,29 @@ struct Icon: View {
             .stroke(color, style: StrokeStyle(lineWidth: lineWidth * side / 24, lineCap: .round, lineJoin: .round))
             .frame(width: side, height: side)
             .accessibilityHidden(true)
+    }
+}
+
+/// A tab's icon for the system tab bar (Round 9): the app's own line icon, drawn once as a template image, so the bar
+/// tints it as it tints its own symbols (the accent on the selected tab, the bar's ink on the rest).
+@MainActor
+enum TabIcon {
+    private static var cache: [IconName: UIImage] = [:]
+
+    static func image(_ name: IconName) -> Image {
+        if let hit = cache[name] { return Image(uiImage: hit) }
+        let side: CGFloat = 25
+        let made = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { ctx in
+            let path = IconShape(paths: name.paths).path(in: CGRect(x: 0, y: 0, width: side, height: side))
+            ctx.cgContext.addPath(path.cgPath)
+            ctx.cgContext.setLineWidth(2 * side / 24)
+            ctx.cgContext.setLineCap(.round)
+            ctx.cgContext.setLineJoin(.round)
+            ctx.cgContext.setStrokeColor(UIColor.black.cgColor)
+            ctx.cgContext.strokePath()
+        }.withRenderingMode(.alwaysTemplate)
+        cache[name] = made
+        return Image(uiImage: made)
     }
 }
 

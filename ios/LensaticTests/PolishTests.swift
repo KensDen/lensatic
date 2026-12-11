@@ -8,7 +8,6 @@ import XCTest
 final class PolishTests: XCTestCase {
     static let store = try! ContentStore.bundled()
     static let library = try! Library.bundled()
-    static let changes = try! Changes.bundled()
 
     // MARK: Light theme
 
@@ -120,8 +119,8 @@ final class PolishTests: XCTestCase {
         XCTAssertEqual(g.voiceOver, "Lensatic, \(door). \(c.days) days to \(c.label). Next, step \(next.order) of \(g.total): \(next.title). 2 of \(g.total) steps done.")
         // Lensatic 2.0: before a trailhead is picked the widget still counts down to the next dated zero trust deadline
         XCTAssertEqual(Glance(store: Self.store, state: .init(door: nil, checked: [:]), today: day).voiceOver,
-                       "Lensatic. \(c.days) days to \(c.label). Pick a trailhead to start your path.")
-        XCTAssertEqual(Glance(door: nil, done: 0, total: 0, next: nil, countdown: nil).voiceOver, "Lensatic. Pick a trailhead to start your path.")
+                       "Lensatic. \(c.days) days to \(c.label). Choose a trailhead to start your path.")
+        XCTAssertEqual(Glance(door: nil, done: 0, total: 0, next: nil, countdown: nil).voiceOver, "Lensatic. Choose a trailhead to start your path.")
         let all = Array(1...g.total)
         let done = Glance(store: Self.store, state: .init(door: "dow", checked: ["dow": all]), today: day)
         XCTAssertTrue(done.voiceOver.contains("Path complete") && done.voiceOver.hasSuffix("\(g.total) of \(g.total) steps done."), done.voiceOver)
@@ -132,7 +131,7 @@ final class PolishTests: XCTestCase {
 
     /// The share card follows the reader's appearance: the light card is light, the dark one dark, same size.
     func testTheShareCardTakesTheReadersAppearance() throws {
-        let model = AppModel(store: Self.store, library: Self.library, changes: Self.changes, progress: ProgressStore(url: nil))
+        let model = AppModel(store: Self.store, library: Self.library, progress: ProgressStore(url: nil))
         model.choose(.dow)
         let face = try XCTUnwrap(ShareCard.face(.entity("dod-zt-strategy"), model: model))
         let light = try XCTUnwrap(ShareCard.image(face, scheme: .light)), dark = try XCTUnwrap(ShareCard.image(face, scheme: .dark))

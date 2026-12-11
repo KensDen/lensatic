@@ -2,11 +2,10 @@ import SwiftUI
 
 /// My Path (the redesign, R1; MyPath.dc.html): the trailhead's progress ring and either the countdown to the next
 /// dated deadline on the path or, where none lies ahead, the next step; then every step in order, checked off on the
-/// device, the next one called out. A step opens in place to its full text and the entries it names. Under the steps,
-/// What Changed (R3, MyPath.dc.html) lists what the content releases changed since the reader last cleared it. A
+/// device, the next one called out. A step opens in place to its full text and the entries it names. A
 /// check-off taps lightly and finishing the path gives the success pattern (the system's haptics, so its setting holds).
 /// With every step checked (build 6) the card says the path is done and keeps the deadline where the trailhead has
-/// one, the next useful things follow (the Field Guide, the playbook, another trailhead, What Changed), and the
+/// one, the next useful things follow (the Field Guide, the playbook, another trailhead), and the
 /// checked steps wait behind Show Completed Steps. Where no dated deadline lies ahead the card says so and names the
 /// next step by its number, so it does not repeat the next step's row beneath it.
 struct MyPathView: View {
@@ -43,7 +42,7 @@ struct MyPathView: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(eyebrow: door.shortTitle, title: "My Path") {
                     Button { model.changingDoor = true } label: {
-                        Text("Change Path").font(DS.link).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        Text("Change Trailhead").font(DS.link).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("change-door")
@@ -80,7 +79,7 @@ struct MyPathView: View {
                     // a finished path: what to do next, then the checked steps one tap down (build 6)
                     if complete { whereNext(door) }
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionLabel(text: "Your steps").sectionInset()
+                        SectionLabel(text: "Your Steps").sectionInset()
                         if complete {
                             Button { showDone.toggle() } label: {
                                 ResultRow(title: model.store.label(showDone ? "pathHideDone" : "pathShowDone"),
@@ -115,13 +114,13 @@ struct MyPathView: View {
                     // Industry and Academia's two contract cases (R5), under the steps
                     if let landings = door.landings, !landings.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            SectionLabel(text: "If a contract applies").sectionInset()
+                            SectionLabel(text: "If a Contract Applies").sectionInset()
                             self.landings(landings)
                         }
                     }
                 }
-                let changes = model.newChanges
-                if !changes.isEmpty { WhatChanged(items: changes, door: door) }
+                // the one setting (Round 9): what the widget counts down to, beside the trailhead it follows
+                PathSettings().id("path-settings")
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)
@@ -140,7 +139,13 @@ struct MyPathView: View {
             }
         }
         // a step opened from Search, a saved item or iOS search: open it in place and bring it into view
-        .onAppear { focus(proxy) }
+        .onAppear {
+            focus(proxy)
+            // -LensaticScrollTo <id> brings a part of the page into view at launch, for the captures
+            if let target = AppModel.debugScrollTo {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { proxy.scrollTo(target, anchor: .bottom) }
+            }
+        }
         .onChange(of: model.pathFocus) { focus(proxy) }
         }
     }
@@ -208,6 +213,9 @@ struct MyPathView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
+                // Round 9: where the card opens the source that sets the deadline, it shows the chevron, as Home's
+                // countdown card does
+                if upcoming != nil, !typeSize.isAccessibilitySize { Chevron() }
             }
             .lxCard(hero: true)
         }
@@ -217,8 +225,8 @@ struct MyPathView: View {
         .accessibilityIdentifier("path-hero")
     }
 
-    /// A finished path's next useful things (build 6): the Field Guide and the playbook with their status lines,
-    /// another trailhead, and What Changed, as rows in one card.
+    /// A finished path's next useful things (build 6): the Field Guide and the playbook with their status lines, and
+    /// another trailhead, as rows in one card.
     @ViewBuilder private func whereNext(_ door: Door) -> some View {
         let site = model.library.site
         VStack(alignment: .leading, spacing: 8) {
@@ -234,11 +242,6 @@ struct MyPathView: View {
                 Divider().overlay(Palette.line).padding(.leading, 44)
                 nextRow(TileRow(icon: RowIcon.maps, title: model.store.label("pathAnother")), "path-next-trailhead") {
                     model.changingDoor = true
-                }
-                Divider().overlay(Palette.line).padding(.leading, 44)
-                nextRow(TileRow(icon: RowIcon.changes, title: "What Changed", subtitle: Rules.shortDate(model.store.content.meta.builtOn)),
-                        "path-next-changes") {
-                    model.push(.changes)
                 }
             }
             .padding(.vertical, -8)
@@ -267,7 +270,7 @@ struct MyPathView: View {
     @ViewBuilder private func noPath(_ door: Door) -> some View {
         let rest = Rules.firstSentence(door.paragraph.value ?? "").rest
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: "Where to start").sectionInset()
+            SectionLabel(text: "Where to Start").sectionInset()
             if !rest.isEmpty {
                 Text(rest).font(DS.step).foregroundStyle(Palette.fg).lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -356,7 +359,8 @@ struct StepRow: View {
                 // the 44-point target reaches into the row's inset at the standard sizes; at the accessibility sizes the mark
                 // itself fills the target, so it stays inside the inset and clear of the row's edge (build 6)
                 .padding(typeSize.isAccessibilitySize ? 0 : -10)
-                .accessibilityLabel("Step \(step.order): \(step.title)")
+                // the number alone (Round 9): the row beside it says the title, so VoiceOver heard every title twice
+                .accessibilityLabel("Step \(step.order)")
                 .accessibilityValue(isDone ? "Done" : "Not done")
                 .accessibilityAddTraits(.isToggle)
                 .accessibilityIdentifier("step-check-\(step.order)")
@@ -378,10 +382,9 @@ struct StepRow: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                        // the mockup marks only the next step with a chevron; every row still opens in place
-                        if isNext || expanded {
-                            Chevron().rotationEffect(.degrees(expanded ? 90 : 0))
-                        }
+                        // Round 9: every step opens in place, so every step shows the mark that says so (the down
+                        // chevron; a right chevron goes somewhere). Only the next step had one, and it pointed right
+                        Disclosure(open: expanded)
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -423,201 +426,36 @@ struct StepRow: View {
     }
 }
 
-/// What Changed (R3; MyPath.dc.html; simplified in R5, item 19): the news newer than the reader's last visit to the
-/// list, at most three, newest first, then the way to the whole list, whose visit marks them seen. Each opens its entry's
-/// card.
-struct WhatChanged: View {
+/// My Path's one setting (Round 2, ruling 8; moved here from Home's links in Round 9): what the widget counts down
+/// to. Automatic is a deadline only where one binds the reader's trailhead, which is why it lives on this screen;
+/// or a dated deadline from the stack, counted down to whatever the trailhead. One control, a menu, marked as one;
+/// the choice is kept in the progress file, which the widget reads.
+struct PathSettings: View {
     @Environment(AppModel.self) private var model
-    let items: [Changes.Item]
-    let door: Door
-    static let shown = 3
 
     var body: some View {
+        let L = model.frameworks
+        let choices = Glance.choices(store: model.store, today: Date())
+        let picked = choices.first { $0.id == model.progress.state.widgetDeadline }
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: "What changed").sectionInset()
-            ForEach(items.prefix(WhatChanged.shown)) { item in ChangeRow(item: item, isNew: true) }
-            Button { model.push(.changes) } label: { ResultRow(title: "See All Changes", trailing: true) }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("changes-all")
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("what-changed")
-    }
-}
-
-/// One change: what changed and, on one line for every row, what kind of change, its day and its entry. A change that
-/// came after the reader's last visit carries the accent dot and the word New; a seen one carries neither.
-struct ChangeRow: View {
-    @Environment(AppModel.self) private var model
-    let item: Changes.Item
-    var isNew = false
-    /// A row of the What Changed list (build 6: the section 7 rule), in the system's type with the list's chevron; My
-    /// Path keeps the card.
-    var inList = false
-
-    var body: some View {
-        if inList, let action = item.action {
-            // one of Lensatic's own headlines (Round 3): the row runs its action, and looks like the rows around it
-            Button { model.run(action) } label: {
-                // the chevron at the row's middle, where the list's own sits on the rows beside it (Round 8)
-                HStack(spacing: 10) {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        if isNew { Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
-                        VStack(alignment: .leading, spacing: 2) {
-                            if isNew, !kindSaysNew { Text("New").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
-                            Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
-                            metaLine(DS.style(.footnote))
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Chevron()
+            SectionLabel(text: "Settings").sectionInset()
+            Menu {
+                Button("\(L.label("widgetAutomatic")): \(L.label("widgetAutomaticLine"))") { model.progress.setWidgetDeadline(nil) }
+                ForEach(choices) { c in Button(c.title) { model.progress.setWidgetDeadline(c.id) } }
+            } label: {
+                HStack(spacing: 8) {
+                    // the setting and its value, once (Round 9): "Automatic" and the line that said what automatic means were
+                    // one thing said twice; the line is the menu's first choice now
+                    TileRow(icon: RowIcon.widget, title: L.label("widgetDeadline"), value: picked?.label ?? L.label("widgetAutomatic"))
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2.opacity(0.7))
+                        .accessibilityHidden(true)
                 }
-                .padding(.vertical, 2)
                 .contentShape(Rectangle())
+                .lxCard()
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("change-\(item.id)")
-        } else if inList {
-            // a pushed row with the same chevron as the headlines' rows above it (Round 8: the list's own was dimmer)
-            Button { model.push(item.opens) } label: {
-                HStack(spacing: 10) {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        if isNew { Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
-                        VStack(alignment: .leading, spacing: 2) {
-                            if isNew, !kindSaysNew { Text("New").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
-                            Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
-                            metaLine(DS.style(.footnote))
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Chevron()
-                }
-                .padding(.vertical, 2)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("change-\(item.id)")
-        } else {
-            card
+            // said as one control, by name and value
+            .accessibilityLabel("\(L.label("widgetDeadline")), \(picked?.label ?? L.label("widgetAutomatic"))")
+            .accessibilityIdentifier("widget-deadline")
         }
-    }
-
-    private var card: some View {
-        Button { if let action = item.action { model.run(action) } else { model.push(item.opens) } } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                if isNew { Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityHidden(true) }
-                VStack(alignment: .leading, spacing: 2) {
-                    if isNew { Text("New").font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.accent) }
-                    Text(keepWhole(item.title)).font(DS.style(.body)).foregroundStyle(Palette.fg)
-                    metaLine(DS.style(.subheadline))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .frame(minHeight: 44)
-            .card()
-            .contentShape(RoundedRectangle(cornerRadius: Radius.card))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("change-\(item.id)")
-    }
-
-    /// Whether the kind's own words begin with New ("New in Lensatic", "New link"), so an unread row needs no second New.
-    private var kindSaysNew: Bool { item.kind.label.hasPrefix("New") }
-
-    /// The line under the title: its parts kept whole, on one line where they fit and otherwise broken between parts,
-    /// with no dot at the start of a line (Round 7).
-    private func metaLine(_ font: Font) -> MetaLine {
-        let sep = model.store.label("metaSeparator")
-        // Round 8: in the What Changed list a row is under its day's header and its title names its entry, so the
-        // line is the kind of change and nothing more. An unread row's kind is in the accent ("New in Lensatic",
-        // "New link"): it is the row's New, said once.
-        if inList {
-            let marked = isNew && kindSaysNew
-            return MetaLine(parts: [item.kind.label], separator: sep, font: marked ? DS.style(.footnote, .semibold) : font, color: marked ? Palette.accent : Palette.fg2)
-        }
-        return MetaLine(parts: Changes.line(item, store: model.store).components(separatedBy: sep), separator: sep, font: font)
-    }
-}
-
-/// Every change the content carries, by the day each is about, newest first (Home, Reference). The news shows; the
-/// source checks join it when the reader turns on Show Source Checks. Leaving the list marks everything in it seen. A
-/// system inset-grouped list (build 6: the section 7 rule), one section per day.
-struct ChangesListView: View {
-    @Environment(AppModel.self) private var model
-    @State private var showChecks = false
-    /// What was new when the list opened: it keeps its mark while the reader is here.
-    @State private var viewedAtOpen: ProgressStore.State.ChangesViewed??
-
-    var body: some View {
-        let changes = model.changes
-        let viewed = viewedAtOpen ?? model.progress.state.changesViewed
-        let shown = showChecks ? changes.items : changes.news
-        ListScreen(title: "What Changed", identifier: "changes-screen", firstHasHeader: true) {
-            SwiftUI.Section {
-                // one control VoiceOver reads as a named switch: the system Toggle exposes its inner switch without a name (R5)
-                Button { showChecks.toggle() } label: {
-                    HStack {
-                        Text("Show Source Checks").font(DS.style(.body)).foregroundStyle(Palette.fg)
-                            .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
-                        SwitchGlyph(isOn: showChecks)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Show Source Checks")
-                .accessibilityValue(showChecks ? "On" : "Off")
-                .accessibilityAddTraits(.isToggle)
-                .accessibilityIdentifier("changes-checks")
-            } header: {
-                // a sentence, not a label: the note style, not the mono caps of a section header
-                ListNote("What moved in the frameworks, newest first.").accessibilityIdentifier("changes-intro")
-            }
-            ForEach(Changes.byDay(shown), id: \.day) { group in
-                SwiftUI.Section {
-                    ForEach(group.items) { item in ChangeRow(item: item, isNew: !item.kind.isCheck && Changes.isNew(item, since: viewed), inList: true) }
-                } header: {
-                    ListHeader(Rules.formatDate(group.day))
-                }
-            }
-        }
-        .onAppear {
-            if viewedAtOpen == nil { viewedAtOpen = .some(model.progress.state.changesViewed) }
-            #if DEBUG
-            // -LensaticSourceChecks opens the list with the checks shown, for the screenshots
-            if CommandLine.arguments.contains("-LensaticSourceChecks") { showChecks = true }
-            #endif
-        }
-        .onDisappear { model.markChangesSeen() }
-    }
-}
-
-/// A switch drawn in the section's colours: the track in the Framework Maps accent when on, the strong line when off.
-/// It does not animate, so Reduce Motion has nothing to hold back.
-struct SwitchGlyph: View {
-    let isOn: Bool
-
-    var body: some View {
-        Capsule()
-            .fill(isOn ? Palette.accent : Palette.lineStrong)
-            .frame(width: 51, height: 31)
-            .overlay(alignment: isOn ? .trailing : .leading) {
-                Circle().fill(Palette.bg2).frame(width: 27, height: 27).padding(2).shadow(color: .black.opacity(0.15), radius: 1, y: 1)
-            }
-            .accessibilityHidden(true)
     }
 }

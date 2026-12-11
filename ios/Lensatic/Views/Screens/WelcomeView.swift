@@ -9,7 +9,6 @@ struct WelcomeView: View {
     var isChange = false
     /// The first pick, over Home: Cancel shares the compass tile's row.
     var isFirst = false
-    @State private var showStory = false
 
     var body: some View {
         GeometryReader { geo in
@@ -27,13 +26,9 @@ struct WelcomeView: View {
                             .accessibilityIdentifier("welcome-cancel")
                         }
                     }
-                    // the compass opens the story of the name (R5, item 17): no new words on the screen itself
+                    // the mark (Round 9: an image, not a hidden button; the story of the name is on About)
                     HStack(alignment: .top) {
-                        Button { showStory = true } label: { MarkTile() }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Why Lensatic")
-                            .accessibilityHint("Opens the story of the name")
-                            .accessibilityIdentifier("welcome-story")
+                        MarkTile().accessibilityHidden(true)
                         if isFirst {
                             Spacer()
                             Button { model.changingDoor = false } label: {
@@ -45,7 +40,7 @@ struct WelcomeView: View {
                     }
                     VStack(alignment: .leading, spacing: 8) {
                         Eyebrow(text: AppTab.path.title)  // one name with Home's door and the tab (Round 4)
-                        Text(model.store.label("homeMapsTitle"))
+                        Text(TitleCase.apply(model.store.label("homeMapsTitle")))
                             .font(DS.welcomeTitle).foregroundStyle(Palette.fg)
                             .accessibilityAddTraits(.isHeader)
                         Text(model.store.label("welcomeLede"))
@@ -59,6 +54,9 @@ struct WelcomeView: View {
                                         subtitle: keepDesignations(model.plan(door).welcomeLine()),
                                         icon: door.id.icon,
                                         highlighted: isChange && model.progress.door == door.id,
+                                        // Round 9: a tap chooses; it does not open a screen. No chevron, and the
+                                        // trailhead in use carries a check
+                                        mark: isChange && model.progress.door == door.id ? .chosen : .none,
                                         detail: model.plan(door).welcomeCount(labels: model.store.content.ui.labels), verticalPadding: 6)
                             }
                             .buttonStyle(.plain)
@@ -68,7 +66,7 @@ struct WelcomeView: View {
                     }
                     // directly under the five cards (build 6), where the eye is after reading them, not at the foot of the screen
                     // the device by its name (Round 7: an iPad said "your phone")
-                    Text("No account. Nothing leaves your \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "phone").\nSwitch paths anytime from My Path.")
+                    Text("No account. Nothing leaves your \(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "phone").\nChange your trailhead anytime in My Path.")
                         .font(DS.caption).foregroundStyle(Palette.fg2).lineSpacing(3)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
@@ -86,7 +84,6 @@ struct WelcomeView: View {
         }
         .background(GridGround())
         .accessibilityIdentifier("welcome")
-        .sheet(isPresented: $showStory) { StorySheet().environment(model).tint(Palette.accent) }
     }
 }
 

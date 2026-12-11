@@ -2,17 +2,15 @@ import SwiftUI
 import XCTest
 @testable import Lensatic
 
-/// The redesign's third round (R3): What Changed, the App Group's file and the move into it, the widget's glance and
+/// The redesign's third round (R3): the App Group's file and the move into it, the widget's glance and
 /// its link, the intents, the share card, the haptics, and the new short text (the stack's short layer fields and the
 /// chapters' and plays' summaries). Every expected count and word is read from the bundled files.
 @MainActor
 final class EngagementTests: XCTestCase {
     static let store = try! ContentStore.bundled()
     static let library = try! Library.bundled()
-    static let changes = try! Changes.bundled()
     var store: ContentStore { Self.store }
     var library: Library { Self.library }
-    var changes: Changes { Self.changes }
 
     func tempURL() -> URL {
         URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("lensatic-tests-\(UUID().uuidString)").appendingPathComponent("progress.json")
@@ -23,141 +21,19 @@ final class EngagementTests: XCTestCase {
     /// A day in the reader's calendar.
     func day(_ iso: String) -> Date { Calendar.lensatic.date(from: PathPlan.day(iso)!)! }
 
-    // MARK: What Changed
+    // MARK: What Changed, cut in Round 9
 
-    /// The bundled list is the content's own: generated for this release, every item names an entry that exists (or,
-    /// since Lensatic 2.0, a framework of the navigator, which it opens), is dated, keeps the list's writing rules, and
-    /// runs newest release first.
-    func testTheListIsThisReleasesAndEveryItemNamesAnEntry() throws {
-        XCTAssertEqual(changes.contentVersion, store.content.meta.contentVersion)
-        XCTAssertFalse(changes.items.isEmpty)
-        let navigator = try FrameworkLibrary.bundled(Bundle.main, department: store.content.orgs.dow.fields)
-        XCTAssertTrue(changes.items.contains { $0.frameworkId == "fedramp" && $0.kind == .recheck }, "a framework checked on a day is in the list on that day")
-        var last: [Int]?
-        for item in changes.items {
-            if let fid = item.frameworkId {
-                let f = try XCTUnwrap(navigator.byId[fid], item.id)
-                XCTAssertEqual(item.opens, .framework(fid))
-                XCTAssertEqual(item.entityId, f.entityId ?? "", "\(item.id): its own stack entry, or none")
-                XCTAssertTrue(item.kind.isCheck || item.kind == .edition, item.id)
-            } else if item.action != nil {
-                // one of Lensatic's own headlines (Round 3): no entry and no framework, and it is news
-                XCTAssertEqual(item.kind, .feature, item.id)
-                XCTAssertEqual(item.entityId, "", item.id)
-                XCTAssertEqual(item.date, item.released, "\(item.id): dated the release day")
-            } else {
-                XCTAssertNotNil(store.entities[item.entityId], item.id)
-                XCTAssertEqual(item.opens, .entity(item.entityId))
-            }
-            XCTAssertEqual(item.kind == .feature, item.action != nil, "\(item.id): a headline has somewhere to lead, and nothing else does")
-            XCTAssertNotNil(PathPlan.day(item.date), "\(item.id): a date")
-            XCTAssertFalse(item.title.contains("\u{2014}") || item.title.contains("\u{2013}") || item.title.hasSuffix("."), item.id)
-            XCTAssertTrue(item.title.first?.isUppercase ?? false, item.id)
-            let v = Changes.version(item.release)
-            if let last { XCTAssertFalse(last.lexicographicallyPrecedes(v), "\(item.id): newest release first") }
-            last = v
-        }
-        // the mockup's own item: the NSA sheet on operational technology, dated by the sheet
-        let nsa = changes.items.first { $0.kind == .document && $0.entityId == "nsa-zt" }
-        XCTAssertEqual(nsa?.date, "2026-10-08")
-    }
-
-    /// Lensatic's own news (Round 3, the owner's ruling of 15 November 2026): content 1.4.0 carries two headlines, the
-    /// sixth trailhead and the framework navigator, from its changelog entry. They are news, each leads somewhere in the
-    /// app, and they come first in their release.
-    func testThisReleaseCarriesItsOwnHeadlines() throws {
-        let entry = try XCTUnwrap(store.content.meta.changelog.first { $0.version == "1.4.0" })
-        let news = try XCTUnwrap(entry.news)
-        let headlines = changes.items.filter { $0.kind == .feature && $0.release == "1.4.0" }
-        XCTAssertEqual(headlines.map(\.title), news.map(\.title))
-        XCTAssertEqual(headlines.map(\.action), [.trailheads, .frameworks])
-        XCTAssertEqual(headlines.map(\.id), news.map { "1.4.0/app:\($0.id)/feature" })
-        XCTAssertEqual(Array(changes.items.filter { $0.release == "1.4.0" }.prefix(2)), headlines, "first in their release")
-        XCTAssertTrue(headlines.allSatisfy { changes.news.contains($0) && $0.title.count <= 60 })
-        XCTAssertEqual(Changes.Item.Kind.feature.label, "New in Lensatic")
-        let model = AppModel(store: store, library: library, changes: changes, progress: ProgressStore(url: nil))
-        model.run(.frameworks)
-        XCTAssertEqual(model.tab, .frameworks)
-        XCTAssertEqual(model.frameworksMode, .browse)
-        model.run(.trailheads)
-        XCTAssertTrue(model.changingDoor)
-    }
-
-    /// The news is what moved in the world (R5, item 19): a document, a link, a moved deadline. The source checks are
-    /// apart, and the map's own additions are not news: the two deadlines content 1.2.18 dated, which their sources have
-    /// stated all along, make no item.
-    func testTheNewsLeavesOutChecksAndTheMapsOwnAdditions() {
-        XCTAssertFalse(changes.news.isEmpty)
-        XCTAssertTrue(changes.news.allSatisfy { !$0.kind.isCheck })
-        XCTAssertFalse(changes.items.contains { $0.kind == .deadline && $0.release == "1.2.18" }, "a date the source always stated is not a change")
-        XCTAssertTrue(changes.items.contains { $0.kind == .recheck }, "the checks are still in the list, behind the toggle")
-    }
-
-    /// Newer than the last visit means a later release, and only news is ever new: never visited shows all the news,
-    /// visited at this release shows none, and visited at an older one shows only the news after it.
-    func testNewItemsAreTheNewsOfLaterReleases() throws {
-        XCTAssertEqual(changes.new(since: nil), changes.news)
-        XCTAssertTrue(changes.new(since: .init(through: changes.contentVersion, on: "2026-10-27")).isEmpty)
-        let fresh = changes.new(since: .init(through: "1.2.16", on: "2026-10-01"))
-        XCTAssertFalse(fresh.isEmpty)
-        XCTAssertTrue(fresh.allSatisfy { Changes.version("1.2.16").lexicographicallyPrecedes(Changes.version($0.release)) && !$0.kind.isCheck })
-        // 1.2.10 sorts after 1.2.9: versions compare by number, not by text
-        XCTAssertTrue(Changes.version("1.2.9").lexicographicallyPrecedes(Changes.version("1.2.10")))
-    }
-
-    /// Every row's line is the same three parts: the kind of change, its day, the entry's short name. On My Path the
-    /// news that touches the reader's steps comes first; the full list groups by day, newest first.
-    func testEveryRowSaysTheKindTheDayAndTheEntry() throws {
-        let dow = try door(.dow)
-        let sep = store.label("metaSeparator")
-        let nsa = try XCTUnwrap(changes.items.first { $0.entityId == "nsa-zt" && $0.kind == .document })
-        XCTAssertEqual(Changes.line(nsa, store: store), ["New document", "8 Oct 2026", "NSA ZT guidance"].joined(separator: sep))
-        for item in changes.items {
-            let parts = Changes.line(item, store: store).components(separatedBy: sep)
-            // a navigator item's title names its framework, and a headline of Lensatic's own names no entry, so the line
-            // of each is the kind and the day
-            let named = item.frameworkId == nil && item.action == nil
-            XCTAssertEqual(parts.count, named ? 3 : 2, item.id)
-            XCTAssertEqual(parts[1], Rules.formatDate(item.date), item.id)
-            if named { XCTAssertEqual(parts[2], store.entities[item.entityId]?.shortName, item.id) }
-            XCTAssertFalse(parts.joined().contains("Layer") || parts.joined().contains("affects"), item.id)
-        }
-        let ordered = changes.new(since: nil, door: dow)
-        let on = ordered.filter { !Changes.steps($0, on: dow).isEmpty }, off = ordered.filter { Changes.steps($0, on: dow).isEmpty }
-        XCTAssertEqual(ordered, on + off, "the news on the reader's path first")
-        let days = Changes.byDay(changes.items).map(\.day)
-        XCTAssertEqual(days, days.sorted(by: >), "grouped by day, newest first")
-        XCTAssertEqual(Set(days).count, days.count, "each day once")
-        XCTAssertEqual(Changes.byDay(changes.items).flatMap(\.items).count, changes.items.count)
-    }
-
-    /// The Library's row counts the new news ("2 New"), or, with none, gives the day of the newest ("Updated 24 Oct").
-    func testTheLibraryLineCountsNewNewsOrDatesTheLatest() {
-        let fresh = changes.new(since: .init(through: "1.2.16", on: "2026-10-01")).count
-        XCTAssertEqual(changes.libraryLine(since: .init(through: "1.2.16", on: "2026-10-01")), "\(fresh) New")
-        let latest = Changes.newestFirst(changes.news).first!.date
-        let c = PathPlan.day(latest)!
-        XCTAssertEqual(changes.libraryLine(since: .init(through: changes.contentVersion, on: "2026-10-28"), today: day(latest)),
-                       "Updated \(c.day!) \(Rules.months[c.month! - 1])")
-        XCTAssertTrue(changes.libraryLine(since: .init(through: changes.contentVersion, on: "2026-10-28"), today: day("2030-01-01"))
-            .hasSuffix(" \(c.year!)"), "another year's day carries its year")
-    }
-
-    /// A reader's first trailhead starts the list from this release; a visit to the list keeps the release and the day in
-    /// the progress file, and a relaunch reads them back.
-    func testFirstPickAndAVisitAreKeptOnTheDevice() {
-        let url = tempURL()
-        let model = AppModel(store: store, library: library, changes: changes, progress: ProgressStore(url: url))
-        XCTAssertEqual(model.newChanges.count, changes.news.count)
-        model.choose(.dow)
-        XCTAssertTrue(model.newChanges.isEmpty, "what changed before the reader arrived is not news")
-        model.progress.setChangesViewed(.init(through: "1.2.16", on: "2026-10-20"))
-        XCTAssertFalse(model.newChanges.isEmpty)
-        model.markChangesSeen()
-        XCTAssertTrue(model.newChanges.isEmpty)
-        let again = ProgressStore(url: url)
-        XCTAssertEqual(again.state.changesViewed?.through, changes.contentVersion)
-        XCTAssertEqual(again.state.changesViewed?.on, Changes.today())
+    /// The What Changed screen is gone (Round 9, Ken's nit 6): an address that named it opens All Sources; and a build 9 file, which kept the day of the last view, still reads, with its
+    /// trailhead, checks and saved items, the old key left unread.
+    func testAnAddressToWhatChangedOpensAllSourcesAndAnOlderFileStillReads() throws {
+        XCTAssertEqual(Nav(pathParts: ["changes"]), .sources)
+        let build9 = #"{"door":"dow","checked":{"dow":[1,2]},"saved":["play:containment"],"weeks":{"core":[1]},"changesViewed":{"through":"1.4.0","on":"2026-12-01"}}"#
+        let state = ProgressStore.state(from: Data(build9.utf8))
+        XCTAssertEqual(state.door, "dow")
+        XCTAssertEqual(state.checked["dow"], [1, 2])
+        XCTAssertEqual(state.saved, ["play:containment"])
+        let written = try JSONEncoder().encode(state)
+        XCTAssertFalse(String(decoding: written, as: UTF8.self).contains("changesViewed"), "the next save drops the key")
     }
 
     // MARK: the App Group's file
@@ -174,7 +50,6 @@ final class EngagementTests: XCTestCase {
         old.toggleSaved(.step(.dow, 2))
         old.toggleWeek("core", 1)
         let before = old.state
-        XCTAssertNil(before.changesViewed, "an R2 file has no last view")
         XCTAssertTrue(ProgressStore.migrate(from: legacy, to: shared))
         XCTAssertNil(try? Data(contentsOf: legacy), "the old file is gone")
         let moved = ProgressStore(url: shared)
@@ -191,14 +66,13 @@ final class EngagementTests: XCTestCase {
         XCTAssertFalse(ProgressStore.migrate(from: tempURL(), to: tempURL()))
     }
 
-    /// An R2 file, as R2 wrote it, reads with its checks and saved items and no last view.
+    /// An R2 file, as R2 wrote it, reads with its checks and saved items.
     func testAnR2FileReads() {
         let r2 = #"{"door":"dow","checked":{"dow":[1,2]},"saved":["play:containment"],"weeks":{"core":[1]}}"#
         let state = ProgressStore.state(from: Data(r2.utf8))
         XCTAssertEqual(state.door, "dow")
         XCTAssertEqual(state.checked["dow"], [1, 2])
         XCTAssertEqual(state.saved, ["play:containment"])
-        XCTAssertNil(state.changesViewed)
     }
 
     /// The app reads and writes the App Group's file (the simulator carries the entitlement in the binary).
@@ -243,7 +117,7 @@ final class EngagementTests: XCTestCase {
 
     /// The app's own links open what they name and nothing else.
     func testTheAppsLinksOpenWhatTheyName() throws {
-        let model = AppModel(store: store, library: library, changes: changes, progress: ProgressStore(url: nil))
+        let model = AppModel(store: store, library: library, progress: ProgressStore(url: nil))
         model.choose(.dow)
         XCTAssertTrue(model.open(link: DeepLink.open(.step(.dow, 4))))
         XCTAssertEqual(model.tab, .path)
@@ -287,7 +161,7 @@ final class EngagementTests: XCTestCase {
         let found = LensaticItemQuery.matching("zero trust overlays", in: items)
         XCTAssertTrue(found.contains { $0.id == "entity:dod-zt-overlays" }, "\(found.map(\.id))")
 
-        let model = AppModel(store: store, library: library, changes: changes, progress: ProgressStore(url: nil))
+        let model = AppModel(store: store, library: library, progress: ProgressStore(url: nil))
         model.choose(.dow)
         IntentRouter.model = model
         defer { IntentRouter.model = nil }
@@ -303,7 +177,7 @@ final class EngagementTests: XCTestCase {
 
     /// The share card shows the card's own words and carries the source's address; it draws at three pixels a point.
     func testTheShareCardShowsTheCardAndCarriesTheSource() throws {
-        let model = AppModel(store: store, library: library, changes: changes, progress: ProgressStore(url: nil))
+        let model = AppModel(store: store, library: library, progress: ProgressStore(url: nil))
         model.choose(.dow)
         let e = try XCTUnwrap(store.entities["dod-zt-ot"])
         let face = try XCTUnwrap(ShareCard.face(.entity(e.id), model: model))

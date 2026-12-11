@@ -178,7 +178,7 @@ struct WeekRow: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                        Chevron().rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
+                        Disclosure(open: open)
                     }
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -216,7 +216,7 @@ struct ChapterView: View {
             let sep = model.store.label("metaSeparator")
             DetailScreen(eyebrow: [model.library.site.guideName, c.part].compactMap { $0 }.joined(separator: sep),
                          title: c.displayTitle, identifier: "chapter-screen") {
-                SummaryFirst(summary: c.summary, outline: c.outline, accent: Palette.accent)
+                SummaryFirst(summary: c.summary, outline: c.outline, separator: sep)
                 BlocksView(blocks: c.blocks, accent: Palette.accent)
             }
         } else {
@@ -306,12 +306,12 @@ struct PlayView: View {
             DetailScreen(eyebrow: model.library.group(of: id)?.label, title: p.name, identifier: "play-screen") {
                 BookmarkButton(item: .play(id))
             } content: {
-                SummaryFirst(summary: p.summary, outline: p.outline, accent: Palette.accent)
                 // Round 8 (Ken's ruling of 1 December 2026): a play opens on its own text. The frameworks it touches
-                // (Round 3) follow the text, and one row under the outline says they are there and goes to them.
-                PlayLinksJump(playId: id)
+                // (Round 3) follow the text. Round 9: one quiet line under the summary opens the outline and goes to them
+                SummaryFirst(summary: p.summary, outline: p.outline, links: model.frameworks.links(forPlay: id).count,
+                             linksAnchor: PlayLinksSection.anchor, separator: model.store.label("metaSeparator"))
                 BlocksView(blocks: p.blocks, accent: Palette.accent)
-                PlayLinksSection(playId: id).id(PlayLinksJump.anchor)
+                PlayLinksSection(playId: id).id(PlayLinksSection.anchor)
             }
             // a play opened counts as read on Home's playbook door (content release 1.0.1)
             .onAppear { model.progress.markRead(play: id) }
@@ -323,14 +323,20 @@ struct PlayView: View {
 
 // MARK: summary first
 
-/// The top of a chapter or a play (R3): its summary in one to three lines, then its outline, which jumps to a section.
-/// The outline is closed at first, so the summary leads.
+/// The top of a chapter or a play (R3; Round 9, Ken's nit 8): its summary in one to three lines, then one quiet line of
+/// text actions. Outline opens the sections as a sheet, like a book's contents, and picking one closes the sheet and
+/// goes to it. On a play, Frameworks goes to the framework links, which follow the play's own text. No capsule: the
+/// summary leads and the text follows it, with nothing between that looks like a field.
 struct SummaryFirst: View {
     @Environment(\.scrollProxy) private var proxy
+    @Environment(\.dynamicTypeSize) private var typeSize
     let summary: String?
     let outline: [Outline]
-    let accent: Color
-    @State private var open = false
+    /// A play's framework links: how many frameworks, and the anchor of their section at the play's end.
+    var links = 0
+    var linksAnchor: String?
+    var separator = " \u{00B7} "
+    @State private var showOutline = false
 
     var body: some View {
         if let summary {
@@ -338,42 +344,83 @@ struct SummaryFirst: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("summary")
         }
-        if outline.count > 1 {
-            VStack(alignment: .leading, spacing: 0) {
-                Button { open.toggle() } label: {
-                    HStack {
-                        Text("Outline").font(DS.stepStrong).foregroundStyle(Palette.fg)
-                        Text("\(outline.count) sections").font(DS.caption).foregroundStyle(Palette.fg2)
-                        Spacer()
-                        Chevron().rotationEffect(.degrees(open ? 90 : 0))
+        if outline.count > 1 || links > 0 {
+            // side by side where both fit; one under the other at the accessibility sizes
+            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 24))) {
+                if outline.count > 1 {
+                    action("Outline", outline.count == 1 ? "1 section" : "\(outline.count) sections", hint: "Opens the list of sections", id: "outline") {
+                        showOutline = true
                     }
-                    .frame(minHeight: 44).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Outline, \(outline.count) sections")
-                .accessibilityValue(open ? "Expanded" : "Collapsed")
-                .accessibilityIdentifier("outline")
-                if open {
-                    ForEach(Array(outline.enumerated()), id: \.offset) { i, entry in
-                        Divider().overlay(Palette.line)
-                        Button {
-                            withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy?.scrollTo(entry.anchor, anchor: .top) }
-                        } label: {
-                            Text(keepWhole(entry.title)).font(DS.step).foregroundStyle(Palette.accent)
-                                .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                            .padding(.vertical, 10).frame(minHeight: 44).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityHint("Goes to the section")
-                        .accessibilityIdentifier("outline-\(i)")
+                if links > 0, let linksAnchor {
+                    action("Frameworks", "\(links)", spoken: links == 1 ? "1 framework" : "\(links) frameworks", hint: "Goes to the section", id: "play-links-jump") {
+                        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy?.scrollTo(linksAnchor, anchor: .top) }
+                        Spoken.arrived("Frameworks")
                     }
+                }
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+            }
+            // the actions' own 44 points give the line its room: no more space above or below than the text's own
+            .padding(.vertical, -8)
+            .sheet(isPresented: $showOutline) {
+                OutlineSheet(outline: outline) { entry in
+                    showOutline = false
+                    // once the sheet is on its way down, so the page is seen moving to the section
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy?.scrollTo(entry.anchor, anchor: .top) }
+                        Spoken.arrived(entry.displayTitle)
+                    }
+                }
+                .tint(Palette.accent)
+            }
+            // -LensaticOutline opens the outline at launch, for the captures
+            .onAppear { if CommandLine.arguments.contains("-LensaticOutline") { showOutline = true } }
+        }
+    }
+
+    /// One text action: its name in the accent, then its count in the secondary colour ("Outline · 11 sections").
+    private func action(_ name: String, _ count: String, spoken: String? = nil, hint: String, id: String, run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            (Text(name).foregroundStyle(Palette.accent) + Text(separator + count).foregroundStyle(Palette.fg2))
+                .font(DS.link)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(name), \(spoken ?? count)")
+        .accessibilityHint(hint)
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// A chapter's or a play's outline as a sheet (Round 9): its sections in order, in the text colour, like a book's
+/// contents. Picking one closes the sheet and goes to the section.
+struct OutlineSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let outline: [Outline]
+    let pick: (Outline) -> Void
+
+    var body: some View {
+        BottomSheet {
+            SheetHeader(title: "Outline", doneId: "outline-done") { dismiss() }
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(outline.enumerated()), id: \.offset) { i, entry in
+                    if i > 0 { Divider().overlay(Palette.line) }
+                    Button { pick(entry) } label: {
+                        Text(keepWhole(entry.displayTitle)).font(DS.style(.body)).foregroundStyle(Palette.fg)
+                            .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.vertical, 10).frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Goes to the section")
+                    .accessibilityIdentifier("outline-\(i)")
                 }
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 16)
             .card()
         }
+        .accessibilityIdentifier("outline-sheet")
     }
 }
 
@@ -402,12 +449,13 @@ struct BlockView: View {
     var body: some View {
         switch block.kind {
         case .heading:
-            Text(block.text ?? "").font(block.level == 4 ? DS.nextTitle : DS.readerHeading).foregroundStyle(Palette.fg)
+            // a heading in Title Case, whatever its length (Round 9, Ken's nit 1); the guide's source is sentence case
+            Text(TitleCase.apply(block.text ?? "")).font(block.level == 4 ? DS.nextTitle : DS.readerHeading).foregroundStyle(Palette.fg)
                 .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader).padding(.top, 4)
         case .text:
             VStack(alignment: .leading, spacing: 4) {
                 if let h = block.heading {
-                    Text(h).font(DS.readerHeading).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                    Text(TitleCase.apply(h)).font(DS.readerHeading).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
                 BlockView.led(block.lead, block.text ?? "", font: DS.readerBody, leadFont: DS.readerLead)
@@ -437,7 +485,7 @@ struct BlockView: View {
             }
         case .cards:
             VStack(alignment: .leading, spacing: 8) {
-                if let h = block.heading { SectionLabel(text: h).sectionInset() }
+                if let h = block.heading { SectionLabel(text: TitleCase.apply(h)).sectionInset() }
                 if let t = block.text { Text(keepWhole(t)).font(DS.step).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true).sectionInset() }
                 ForEach(Array(block.cards.enumerated()), id: \.offset) { j, c in CardBlock(card: c, accent: accent).id("block-\(index)-card-\(j)") }
             }

@@ -127,14 +127,23 @@ extension Entity {
     var displayName: String { TitleCase.apply(name) }
 }
 
+/// Title Case for a title or a heading on screen (Round 9, Ken's nit 1: every story, card, play and section title, whatever
+/// its length). A word's own capitals are kept ("DoW", "iOS", "GenAI"), so the helper only raises a letter and never
+/// lowers one. The articles, the short conjunctions and the short prepositions stay small inside a title; the first word,
+/// and the first word after a colon, a question mark, a middle dot or an opening parenthesis, is capitalised whatever it
+/// is. A version token ("v2.0") stays as written.
 enum TitleCase {
-    static let small: Set<String> = ["a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with"]
+    static let small: Set<String> = ["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into", "nor", "of", "on", "onto", "or",
+                                     "per", "the", "to", "via", "vs", "with"]
+    /// The marks after which a title starts again.
+    private static let restarts: Set<Character> = [":", "?", "!", "(", "\u{00B7}"]
 
     static func apply(_ s: String) -> String {
         var out = "", word = "", index = 0
         func flush() {
             guard !word.isEmpty else { return }
-            if word.contains(where: \.isUppercase) || (index > 0 && small.contains(word)) {
+            let version = word.count > 1 && word.first!.isLowercase && word.dropFirst().first!.isNumber
+            if word.contains(where: \.isUppercase) || (index > 0 && small.contains(word)) || version {
                 out += word
             } else {
                 out += word.prefix(1).uppercased() + word.dropFirst()
@@ -148,6 +157,7 @@ enum TitleCase {
             } else {
                 flush()
                 out.append(ch)
+                if restarts.contains(ch) { index = 0 }
             }
         }
         flush()

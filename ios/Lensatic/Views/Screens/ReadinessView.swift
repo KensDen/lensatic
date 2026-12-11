@@ -6,6 +6,7 @@ import SwiftUI
 struct ReadinessView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var confirmStartOver = false
     let id: String
 
     var body: some View {
@@ -97,14 +98,18 @@ struct ReadinessView: View {
                 }
                 if result.answered > 0 {
                     SwiftUI.Section {
-                        Button { model.progress.clearAnswers(check.id) } label: {
+                        // Round 9: Start Over clears every answer, so it asks first (the system's dialog). The line under
+                        // it, that answers stay on the device, is said once, in the check's first card
+                        Button { confirmStartOver = true } label: {
                             Text(L.label("startOver")).font(DS.style(.body)).foregroundStyle(Palette.bad)
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("check-start-over")
-                    } footer: {
-                        ListNote(L.label("checkKept"))
+                        .confirmationDialog("Clear every answer in this self-check?", isPresented: $confirmStartOver, titleVisibility: .visible) {
+                            Button(L.label("startOver"), role: .destructive) { model.progress.clearAnswers(check.id) }
+                            Button("Cancel", role: .cancel) {}
+                        }
                     }
                 }
             }
@@ -160,13 +165,15 @@ struct ReadinessItemRow: View {
                 ForEach(check.answers) { a in
                     let on = picked == a.id
                     Button { model.progress.answer(check.id, item.id, a.id) } label: {
+                        // a chosen answer is the text colour filled in, the same for every answer (Round 9): the accent
+                        // on a chosen "Not Yet" read as success, and a choice is not a verdict
                         Text(a.label).font(DS.style(.subheadline, .semibold))
-                            .foregroundStyle(on ? Palette.onAccent : Palette.fg)
+                            .foregroundStyle(on ? Palette.bg : Palette.fg)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 8)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(on ? Palette.accent : Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(on ? Palette.accent : Palette.line, lineWidth: 1))
+                            .background(on ? Palette.fg : Palette.bg3, in: RoundedRectangle(cornerRadius: Radius.inset, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: Radius.inset, style: .continuous).strokeBorder(on ? Palette.fg : Palette.line, lineWidth: 1))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

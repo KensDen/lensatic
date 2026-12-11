@@ -49,12 +49,11 @@ struct CompareView: View {
                 // their two names alone only said the title again
                 if let verdict = named?.verdict {
                     SwiftUI.Section {
-                        VStack(alignment: .leading, spacing: 10) {
-                            ComparePair(a: fa, b: fb, nameA: named?.aName, nameB: named?.bName)
-                            Text(verdict).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("compare-verdict")
-                        }
-                        .padding(.vertical, 4)
+                        // Round 9 (say it once): the verdict alone. The title above is the pair, and the card that
+                        // opened this screen showed the two side by side
+                        Text(verdict).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("compare-verdict")
+                            .padding(.vertical, 4)
                     }
                 }
                 SwiftUI.Section {

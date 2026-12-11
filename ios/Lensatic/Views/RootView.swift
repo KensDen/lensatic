@@ -43,9 +43,14 @@ extension View {
     }
 }
 
-/// The four tabs, each its own navigation stack (the screens pushed in each are kept while the reader is elsewhere),
-/// over the tab bar. Tapping the tab already open goes back to its first screen. Links inside the map's text open in
-/// the app; outside addresses open in the in-app reader (R3).
+/// The five tabs in the system's own tab bar (Round 9, Ken's ruling of 4 December 2026: a SwiftUI TabView in place of
+/// the bar the app drew). On iOS 26 and later it is the floating glass bar, with Search apart at its trailing edge; on
+/// iOS 17 to 25 the standard bar. The app keeps its five tabs, their labels and its own icons, and the accent on the
+/// selected tab. Each tab is its own navigation stack (the screens pushed in each are kept while the reader is
+/// elsewhere), and its content scrolls under the bar; the system's safe area keeps every screen's last item clear of
+/// it. Tapping the tab already open goes back to its first screen. On the iPad the system places the bar (at the top
+/// from iPadOS 18), and the Frameworks tab keeps its two panes under it. Links inside the map's text open in the app;
+/// outside addresses open in the in-app reader (R3).
 struct Shell: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -53,33 +58,23 @@ struct Shell: View {
 
     var body: some View {
         @Bindable var model = model
-        let tab = model.tab
-        VStack(spacing: 0) {
-            // Round 3: on the iPad the Frameworks tab is two panes, a sidebar and a detail pane with its own stack
-            if tab == .frameworks, Shell.twoPanes(sizeClass, typeSize) {
-                FrameworksSplitView { destination($0) }
-                    .id(tab)
-            } else {
-            NavigationStack(path: Binding(get: { model.paths[tab] ?? [] }, set: { model.paths[tab] = $0 })) {
-                root(tab)
-                    .navigationDestination(for: Nav.self) { destination($0) }
-            }
-            .id(tab)
-            }
-            // a card is a full screen of its own, as the mockup draws it: the tab bar steps aside while it is open
-            if !model.cardOnTop {
-                TabBar(selection: Binding(get: { model.tab }, set: { new in
-                    if new == model.tab { model.paths[new] = [] }
-                    model.tab = new
-                }))
-            }
-        }
+        // the tab is read here, in the body, so a change made anywhere (a deep link, Siri, a launch argument) redraws the
+        // tab view; tapping the tab already open goes back to its first screen
+        let current = model.tab
+        let selection = Binding<AppTab>(get: { current }, set: { new in
+            if new == current { model.paths[new] = [] }
+            model.tab = new
+        })
+        tabs(selection)
         .background(Palette.bg)
-        // the keyboard (Round 3; the tab bar's own buttons carry Command-1 to Command-5): Command-F opens Search and
-        // Command-[ goes back. Buttons with no size, so the system lists them while Command is held
+        // the keyboard (Round 3): Command-1 to Command-5 open the tabs, Command-F opens Search and Command-[ goes back.
+        // Buttons with no size, so the system lists them while Command is held
         .background {
             Group {
-                Button(AppTab.search.title) { model.openSearch() }.keyboardShortcut("f", modifiers: .command)
+                ForEach(Array(AppTab.allCases.enumerated()), id: \.element) { i, tab in
+                    Button(tab.title) { selection.wrappedValue = tab }.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+                }
+                Button("Find") { model.openSearch() }.keyboardShortcut("f", modifiers: .command)
                 Button("Back") { model.back() }.keyboardShortcut("[", modifiers: .command)
             }
             .frame(width: 0, height: 0).opacity(0).accessibilityHidden(true)
@@ -109,6 +104,45 @@ struct Shell: View {
         sizeClass == .regular && !typeSize.isAccessibilitySize
     }
 
+    /// The system's tab view. From iOS 18 each tab is a Tab value, which lets Search take the system's search role (on
+    /// iOS 26 it sits apart at the bar's trailing edge) and carries the identifier the UI tests find a tab by; on
+    /// iOS 17 the same five tabs are tab items.
+    @ViewBuilder private func tabs(_ selection: Binding<AppTab>) -> some View {
+        if #available(iOS 18.0, *) {
+            TabView(selection: selection) {
+                ForEach(AppTab.allCases, id: \.self) { tab in
+                    Tab(value: tab, role: tab == .search ? .search : nil) {
+                        stack(tab)
+                    } label: {
+                        Label { Text(tab.title) } icon: { TabIcon.image(tab.icon) }
+                    }
+                    .accessibilityIdentifier("tab-\(tab.rawValue)")
+                }
+            }
+        } else {
+            TabView(selection: selection) {
+                ForEach(AppTab.allCases, id: \.self) { tab in
+                    stack(tab)
+                        .tabItem { Label { Text(tab.title) } icon: { TabIcon.image(tab.icon) } }
+                        .tag(tab)
+                }
+            }
+        }
+    }
+
+    /// One tab's content: its own navigation stack, or on the iPad the Frameworks tab's two panes (Round 3), a sidebar
+    /// and a detail pane with its own stack.
+    @ViewBuilder private func stack(_ tab: AppTab) -> some View {
+        if tab == .frameworks, Shell.twoPanes(sizeClass, typeSize) {
+            FrameworksSplitView { destination($0) }
+        } else {
+            NavigationStack(path: Binding(get: { model.paths[tab] ?? [] }, set: { model.paths[tab] = $0 })) {
+                root(tab)
+                    .navigationDestination(for: Nav.self) { destination($0) }
+            }
+        }
+    }
+
     @ViewBuilder private func root(_ tab: AppTab) -> some View {
         switch tab {
         case .home: HomeView()
@@ -132,7 +166,6 @@ struct Shell: View {
         case .chapter(let id): ChapterView(id: id)
         case .plays: PlaysView()
         case .play(let id): PlayView(id: id)
-        case .changes: ChangesListView()
         case .framework(let id): FrameworkDetailView(id: id)
         case .node(let f, let n): NodeView(frameworkId: f, nodeId: n)
         case .baseline(let f, let s): BaselineView(frameworkId: f, setId: s)

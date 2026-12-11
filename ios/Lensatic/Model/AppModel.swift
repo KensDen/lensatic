@@ -8,7 +8,6 @@ import Observation
 final class AppModel {
     let store: ContentStore
     let library: Library
-    let changes: Changes
     let progress: ProgressStore
     /// The framework navigator's content (Lensatic 2.0): the cards, their structure, the comparisons and the checks.
     let frameworks: FrameworkLibrary
@@ -43,11 +42,10 @@ final class AppModel {
         var id: String { slug }
     }
 
-    init(store: ContentStore, library: Library, changes: Changes = .empty, progress: ProgressStore = ProgressStore(),
+    init(store: ContentStore, library: Library, progress: ProgressStore = ProgressStore(),
          frameworks: FrameworkLibrary? = nil) {
         self.store = store
         self.library = library
-        self.changes = changes
         self.progress = progress
         // the frameworks ship inside the app and the unit tests decode them on every build, as the stack is
         self.frameworks = frameworks ?? AppModel.bundledFrameworks(store)
@@ -168,12 +166,8 @@ final class AppModel {
         return plan
     }
 
-    /// Picking a trailhead opens My Path at its top; each trailhead keeps its own checks. iOS search gets its steps. A
-    /// reader's very first pick starts What Changed from this release: what changed before they arrived is not news.
+    /// Picking a trailhead opens My Path at its top; each trailhead keeps its own checks. iOS search gets its steps.
     func choose(_ id: Door.ID) {
-        if progress.door == nil && progress.state.changesViewed == nil {
-            progress.viewChanges(through: changes.contentVersion, on: Changes.today())
-        }
         changingDoor = false
         progress.choose(id)
         paths[.path] = []
@@ -187,24 +181,6 @@ final class AppModel {
         guard let door else { return nil }
         let plan = plan(door)
         return plan.next(progress.checked(door.id))?.layerId ?? plan.steps.last?.layerId
-    }
-
-    // MARK: What Changed
-
-    /// The news newer than the reader's last visit to What Changed: My Path shows it until the reader opens the list.
-    var newChanges: [Changes.Item] { changes.new(since: progress.state.changesViewed, door: door) }
-
-    /// One of Lensatic's own headlines in What Changed (Round 3): the trailhead question, or the Frameworks tab.
-    func run(_ action: Changes.Item.Action) {
-        switch action {
-        case .trailheads: changingDoor = true
-        case .frameworks: showFrameworks(.browse)
-        }
-    }
-
-    /// The reader has seen the list: everything in this release is no longer new (kept with the day, on the device).
-    func markChangesSeen() {
-        progress.viewChanges(through: changes.contentVersion, on: Changes.today())
     }
 
     // MARK: screens, built once
@@ -479,12 +455,6 @@ final class AppModel {
             tab = args.contains("-LensaticTab") ? tab : nav.home
             paths[tab] = [nav]
             if case .entity(let id) = nav, args.contains("-LensaticSources") { sourcesFor = id }
-        }
-        // -LensaticChangesViewed <release> sets the last view of What Changed to that release; "none" forgets it
-        if let v = value("-LensaticChangesViewed") {
-            // the day of the view is that release's day where the list has it, so the screens stay consistent
-            let day = changes.items.first { $0.release == v }?.released ?? changes.builtOn
-            progress.setChangesViewed(v == "none" ? nil : .init(through: v, on: day.isEmpty ? Changes.today() : day))
         }
         // -LensaticScrollTo <id> scrolls the screen opened to that figure (the R4 screenshots), or Home to its Saved
         // section (home-saved, the empty-state captures)

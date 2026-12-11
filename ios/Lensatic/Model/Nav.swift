@@ -41,7 +41,6 @@ enum Nav: Hashable, Sendable {
     case chapter(String)
     case plays
     case play(String)
-    case changes
     /// The framework navigator (Lensatic 2.0): a framework, one node of its structure, one of its baselines, a
     /// comparison, a readiness check and an answer to where another standard lands.
     case framework(String)
@@ -70,7 +69,6 @@ enum Nav: Hashable, Sendable {
         case .chapter(let id): return ["chapter", id]
         case .plays: return ["plays"]
         case .play(let id): return ["play", id]
-        case .changes: return ["changes"]
         case .framework(let id): return ["framework", id]
         case .node(let f, let n): return ["node", f, n]
         case .baseline(let f, let s): return ["baseline", f, s]
@@ -98,7 +96,9 @@ enum Nav: Hashable, Sendable {
         case ("chapter", 2): self = .chapter(parts[1])
         case ("plays", 1): self = .plays
         case ("play", 2): self = .play(parts[1])
-        case ("changes", 1): self = .changes
+        // What Changed left the app in Round 9 (Ken's ruling of 7 December 2026): an address that named it opens All
+        // Sources, where each source carries its last-verified date
+        case ("changes", 1): self = .sources
         case ("framework", 2): self = .framework(parts[1])
         case ("node", 3): self = .node(parts[1], parts[2])
         case ("baseline", 3): self = .baseline(parts[1], parts[2])
@@ -126,7 +126,7 @@ enum Nav: Hashable, Sendable {
     var home: AppTab {
         switch self {
         case .entity, .layer, .cell: return .explore
-        case .glossary, .sources, .about, .saved, .guide, .chapter, .plays, .play, .changes: return .home
+        case .glossary, .sources, .about, .saved, .guide, .chapter, .plays, .play: return .home
         case .framework, .node, .baseline, .compare, .check, .landing, .pair, .group, .playsOn: return .frameworks
         }
     }

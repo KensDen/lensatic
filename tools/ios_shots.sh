@@ -4,12 +4,12 @@
 # dark, at the default text size and at accessibility-extra-large. Files are <device>_<screen>_<appearance>_<size>.png.
 # Needs Xcode; first builds the
 # app (Debug, which opens a screen by the launch arguments AppModel documents: -LensaticDoor, -LensaticChecked,
-# -LensaticTab, -LensaticExplore, -LensaticNav, -LensaticSources, -LensaticQuery, -LensaticChangesViewed) into
+# -LensaticTab, -LensaticExplore, -LensaticNav, -LensaticSources, -LensaticQuery) into
 # .tmp/DerivedData, incrementally.
 #
 # The empty states (v1.1 groundwork, 9 November 2026): every run also shoots the states the screens above never reach,
 # in the same four variants, on the largest iPhone and on the 390 x 844 iPhone 17e: Search before any query on a fresh
-# install and with recent searches, Home with Saved empty and with two items, My Path on each of the five
+# install and with recent searches, Home with nothing saved (no Saved section, since Round 9) and with two items, My Path on each of the five
 # trailheads with no step checked, My Path with every step checked and with no trailhead picked, and, on a fresh install,
 # Home (the first screen since build 6) and the trailhead question its Framework Maps door opens. A fresh install is a
 # real one: the app is removed and installed again before the shot. Files are <device>_state-<state>_<appearance>_<size>.png.
@@ -47,7 +47,7 @@ DERIVED=.tmp/DerivedData
 APP="$DERIVED/Build/Products/Debug-iphonesimulator/Lensatic.app"
 BUNDLE=io.github.kensden.lensatic
 GROUP=group.io.github.kensden.lensatic
-SCREENS="start question home path changes stack matrix matrix-jump functions layer ai card card-type sources search guide chapter plays play glossary sources-list about"
+SCREENS="start question home path stack matrix matrix-jump functions layer ai card card-type sources search guide chapter plays play glossary sources-list about"
 STORE_SCREENS="home path frameworks card links search guide play"
 # the empty states: one My Path per trailhead (path-<door>), in the content's order, then the rest
 DOORS="$(python3 -c 'import json; print(" ".join(d["id"] for d in json.load(open("content/stack.json"))["doors"]))')"
@@ -119,11 +119,11 @@ print(best["udid"], best["name"])
 ' "$1" "${2:-}"
 }
 
-# open one screen: the app starts fresh on it, the department's trailhead picked with two steps done and What Changed
-# cleared (the changes shot shows it from the release before), so every shot shows the same path
+# open one screen: the app starts fresh on it, the department's trailhead picked with two steps done, so every shot
+# shows the same path
 open_screen() {
   local udid="$1" screen="$2"
-  local path=(-LensaticResetProgress -LensaticDoor dow -LensaticChecked 1,2 -LensaticChangesViewed "$RELEASE")
+  local path=(-LensaticResetProgress -LensaticDoor dow -LensaticChecked 1,2)
   xcrun simctl terminate "$udid" "$BUNDLE" >/dev/null 2>&1 || true
   case "$screen" in
     # the first screen with no trailhead (Home since build 6), and the trailhead question over it
@@ -131,8 +131,6 @@ open_screen() {
     question) xcrun simctl launch "$udid" "$BUNDLE" -LensaticResetProgress -LensaticPick >/dev/null ;;
     home) xcrun simctl launch "$udid" "$BUNDLE" "${path[@]}" -LensaticTab home >/dev/null ;;
     path) xcrun simctl launch "$udid" "$BUNDLE" "${path[@]}" -LensaticTab path >/dev/null ;;
-    changes) xcrun simctl launch "$udid" "$BUNDLE" -LensaticResetProgress -LensaticDoor dow -LensaticChecked 1,2 \
-               -LensaticChangesViewed "$PREVIOUS" -LensaticNav changes >/dev/null ;;
     stack) xcrun simctl launch "$udid" "$BUNDLE" "${path[@]}" -LensaticTab explore >/dev/null ;;
     # the Frameworks tab (Lensatic 2.0), and a play with its SP 800-53 links open (NIST's, so no list of MITRE's techniques)
     frameworks) xcrun simctl launch "$udid" "$BUNDLE" "${path[@]}" -LensaticTab frameworks >/dev/null ;;
@@ -162,7 +160,7 @@ open_screen() {
 # open one empty state, as open_screen does a screen; a fresh state removes the app and installs it again first
 open_state() {
   local udid="$1" state="$2"
-  local base=(-LensaticResetProgress -LensaticChangesViewed "$RELEASE")
+  local base=(-LensaticResetProgress)
   xcrun simctl terminate "$udid" "$BUNDLE" >/dev/null 2>&1 || true
   case "$state" in
     home-fresh|question-fresh|search-fresh)
@@ -175,13 +173,13 @@ open_state() {
       xcrun simctl install "$udid" "$APP"
       if [ "$state" = home-fresh ]; then xcrun simctl launch "$udid" "$BUNDLE" >/dev/null
       elif [ "$state" = question-fresh ]; then xcrun simctl launch "$udid" "$BUNDLE" -LensaticPick >/dev/null
-      else xcrun simctl launch "$udid" "$BUNDLE" -LensaticDoor dow -LensaticChangesViewed "$RELEASE" -LensaticTab search >/dev/null; fi
+      else xcrun simctl launch "$udid" "$BUNDLE" -LensaticDoor dow -LensaticTab search >/dev/null; fi
       sleep 2 ;;  # a first launch takes longer
     search-recent) xcrun simctl launch "$udid" "$BUNDLE" "${base[@]}" -LensaticDoor dow -LensaticTab search \
                      -LensaticRecent "zero trust,CMMC,SP 800-207" >/dev/null ;;
-    # Home scrolled to its Saved section
+    # Home scrolled to its Saved section; with nothing saved the section is not there (Round 9), and the shot is Home's end
     home-saved-empty) xcrun simctl launch "$udid" "$BUNDLE" "${base[@]}" -LensaticDoor dow -LensaticTab home \
-                        -LensaticScrollTo home-saved >/dev/null ;;
+                        -LensaticScrollTo home-end >/dev/null ;;
     home-saved-two) xcrun simctl launch "$udid" "$BUNDLE" "${base[@]}" -LensaticDoor dow -LensaticTab home \
                       -LensaticScrollTo home-saved -LensaticSaved entity:dod-zt-strategy,play:containment >/dev/null ;;
     # My Path and the Field Guide before a trailhead is picked
@@ -197,11 +195,6 @@ open_state() {
 steps() {
   python3 -c 'import json, sys; d = next(x for x in json.load(open("content/stack.json"))["doors"] if x["id"] == sys.argv[1]); print(",".join(str(i + 1) for i in range(len(d["steps"]))))' "$1"
 }
-
-# the content release, from What Changed's list (content/changes.json); the changes shot clears the list at the oldest
-# release the list names (R4: a real release, never "0", which the screen would print), so every later item shows as new
-RELEASE="$(python3 -c 'import json; print(json.load(open("content/changes.json"))["contentVersion"])')"
-PREVIOUS="$(python3 -c 'import json; print(min((i["release"] for i in json.load(open("content/changes.json"))["items"]), key=lambda v: [int(x) for x in v.split(".")]))')"
 
 # a failed step never leaves booted a simulator this script booted; one it did not boot is never touched
 BOOTED=""

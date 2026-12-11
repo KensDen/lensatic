@@ -12,7 +12,6 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var showStory = false
     static let savedShown = 5
     /// The play the playbook door started with in build 6 (Ken's ruling, 10 November 2026): Agentic Insider Risk, by its
     /// id in playbook/app/plays.json. Since Lensatic 2.0, Round 3, Home's lead story names the plays to start with
@@ -44,13 +43,9 @@ struct HomeView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
-                SwiftUI.Section {
-                    if saved.isEmpty {
-                        Text("Nothing saved yet. Tap the bookmark on a framework, a step or a play to keep it here.")
-                            .font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("home-saved-empty")
-                    } else {
+                // Round 9 (Ken's nit 9): nothing saved, nothing shown. The section is here once something is saved
+                if !saved.isEmpty {
+                    SwiftUI.Section {
                         // grouped by type: frameworks and sources, then steps, then plays, each newest first
                         ForEach(HomeView.byType(Array(saved.prefix(HomeView.savedShown))), id: \.key) { item in SavedListRow(item: item) }
                         if saved.count > HomeView.savedShown {
@@ -59,60 +54,34 @@ struct HomeView: View {
                             }
                             .accessibilityIdentifier("home-all-saved")
                         }
+                    } header: {
+                        ListHeader("Saved")
                     }
-                } header: {
-                    ListHeader("Saved")
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("home-saved")
+                    #if DEBUG
+                    .id("home-saved")
+                    #endif
                 }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("home-saved")
-                #if DEBUG
-                .id("home-saved")
-                #endif
+                // the closing group, links only (Round 9): the glossary, every source, and one row to About, which
+                // holds the story of the name. The widget's setting moved to My Path, beside the trailhead it follows
                 SwiftUI.Section {
                     ReferenceRow(icon: RowIcon.glossary, title: model.store.navTitle(.glossary), detail: "\(model.store.terms.count) terms",
                                  nav: .glossary, id: "home-glossary")
                     ReferenceRow(icon: RowIcon.sources, title: "All Sources", detail: "\(model.store.counts[.verified] ?? 0) verified",
                                  nav: .sources, id: "home-sources")
-                    ReferenceRow(icon: RowIcon.changes, title: "What Changed", detail: Rules.shortDate(model.store.content.meta.builtOn),
-                                 nav: .changes, id: "home-changes")
-                    widgetDeadlineRow
-                } header: {
-                    ListHeader("Reference")
-                }
-                // About, visible (Ken's ruling, 10 November 2026): the story of the name and the About screen, each a row
-                SwiftUI.Section {
-                    Button { showStory = true } label: {
-                        HStack(spacing: 8) {
-                            // one name with About's row and the sheet's title (Round 8); the website's link keeps its question mark
-                            TileRow(icon: RowIcon.story, title: model.store.label("whyNameHeading"))
-                            Chevron()
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Opens the story of the name")
-                    .accessibilityIdentifier("home-why")
                     NavigationLink(value: Nav.about) {
                         TileRow(icon: RowIcon.about, title: model.store.label("homeAbout").replacingOccurrences(of: "{name}", with: model.store.content.meta.name))
                     }
                     .accessibilityIdentifier("home-about")
+                    #if DEBUG
+                    .id("home-end")
+                    #endif
                 } header: {
-                    ListHeader(model.library.site.aboutLabel)
+                    ListHeader("Reference")
                 }
-                // the foot (Round 7): the page ends on the compass, clear of the tab bar, so its last row never reads
-                // as cut off
-                SwiftUI.Section {
-                    VStack(spacing: 6) {
-                        Icon(.compass, size: 22, color: Palette.lineStrong, lineWidth: 1.8)
-                        Eyebrow(text: model.store.content.meta.name, small: true)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 4).padding(.bottom, 12)
-                    .accessibilityHidden(true)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                }
+                // Round 9: the page ends on its last group. The compass and the name that closed it said the masthead
+                // again, and the system tab bar clears the last row by its safe area
             }
             .lxRows()
         }
@@ -124,48 +93,20 @@ struct HomeView: View {
         .hardTopEdge()
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("home")
-        .sheet(isPresented: $showStory) { StorySheet().environment(model).tint(Palette.accent) }
         #if DEBUG
         .debugScrollTo()
-        // -LensaticStory opens the story of the name at launch, for the tests and screenshots
-        .onAppear { if CommandLine.arguments.contains("-LensaticStory") { showStory = true } }
         #endif
     }
 
-    /// The widget's countdown (Round 2, ruling 8): Automatic, which is build 6's behaviour (a deadline only where one
-    /// binds the reader's trailhead), or a dated deadline from the stack, counted down to whatever the trailhead. One
-    /// control, a menu; the choice is kept in the progress file, which the widget reads.
-    private var widgetDeadlineRow: some View {
-        let L = model.frameworks
-        let choices = Glance.choices(store: model.store, today: Date())
-        let picked = choices.first { $0.id == model.progress.state.widgetDeadline }
-        return Menu {
-            Button(L.label("widgetAutomatic")) { model.progress.setWidgetDeadline(nil) }
-            ForEach(choices) { c in Button(c.title) { model.progress.setWidgetDeadline(c.id) } }
-        } label: {
-            // a menu, and marked as one, where its neighbours carry the chevron of a row that opens a screen
-            HStack(spacing: 8) {
-                TileRow(icon: RowIcon.widget, title: L.label("widgetDeadline"), subtitle: picked == nil ? L.label("widgetAutomaticLine") : nil,
-                        value: picked?.label ?? L.label("widgetAutomatic"))
-                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2.opacity(0.7))
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
-        }
-        .accessibilityIdentifier("home-widget-deadline")
-    }
-
-    /// The masthead (Round 7): the compass tile (its tap opens the story of the name, as on the trailhead question), the
+    /// The masthead (Round 7): the compass tile, the
     /// LENSATIC label in the accent and the content's tagline as a subtitle beside it. Small on purpose: the lead
     /// story below is the screen's one hero, and nothing above it competes with its title.
     private var masthead: some View {
         let big = typeSize.isAccessibilitySize
         return (big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
-            Button { showStory = true } label: { MarkTile(side: 44) }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Why Lensatic")
-                .accessibilityHint("Opens the story of the name")
-                .accessibilityIdentifier("home-story")
+            // Round 9: the mark is a mark. It was a button with no sign of one (it opened the story of the name);
+            // the story has one door now, the row on About
+            MarkTile(side: 44).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Eyebrow(text: model.store.content.meta.name, color: Palette.accent)
                 Text(noOrphan(model.store.content.meta.tagline)).font(DS.style(.subheadline)).foregroundStyle(Palette.fg)
@@ -321,7 +262,7 @@ struct HomeFrameworks: View {
                 (big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
                     IconTile(icon: AppTab.frameworks.icon)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L.label("homeFrameworksTitle").replacingOccurrences(of: "{count}", with: "\(L.frameworks.count)"))
+                        Text(TitleCase.apply(L.label("homeFrameworksTitle").replacingOccurrences(of: "{count}", with: "\(L.frameworks.count)")))
                             .font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                         Text(L.label("homeFrameworksLine")).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
                             .fixedSize(horizontal: false, vertical: true)
@@ -341,7 +282,14 @@ struct HomeFrameworks: View {
             // or not a chip happens to be cut by the fade
             // (Round 7b: the row shows whole chips only, so on a phone fewer of them, and never half a name)
             let featured = L.catalog.featured.compactMap { L.byId[$0] }
-            if tall { FlowLayout(spacing: 8) { ForEach(featured) { chip($0) } } } else { ChipRow(name: "home-featured", items: featured) { chip($0, shown: $1) } end: { allChip } }
+            if tall {
+                FlowLayout(spacing: 8) { ForEach(featured) { chip($0) } }
+            } else {
+                // Round 9: on a phone the row shows two whole chips beside "All 19", not one. The first featured
+                // framework leads, as the content orders it; the rest follow shortest name first, so the chip after
+                // it is one the row can hold whole (a long name second left the row with one chip and a gap)
+                ChipRow(name: "home-featured", items: HomeFrameworks.rowOrder(featured)) { chip($0, shown: $1) } end: { allChip }
+            }
             if tall { Spacer(minLength: 0) }
             if !compact {
                 // on the iPad the three ways in are a column, which fills the card to the height of the three beside it
@@ -357,6 +305,16 @@ struct HomeFrameworks: View {
         }
         .frame(maxHeight: tall ? .infinity : nil, alignment: .topLeading)
         .lxCard(vertical: compact ? 12 : 16)
+    }
+
+    /// The featured frameworks in the order a phone's row shows them: the content's first, then the rest by the length
+    /// of their short names, shortest first, each tie in the content's order.
+    static func rowOrder(_ featured: [Framework]) -> [Framework] {
+        guard let first = featured.first else { return [] }
+        let rest = featured.dropFirst().enumerated().sorted { a, b in
+            a.element.shortName.count != b.element.shortName.count ? a.element.shortName.count < b.element.shortName.count : a.offset < b.offset
+        }
+        return [first] + rest.map(\.element)
     }
 
     /// "All 19": the chip at the row's end, which opens the Frameworks tab as the card's own head does.
@@ -438,6 +396,7 @@ struct NoTrailheadView: View {
                         .accessibilityIdentifier("path-choose")
                 }
                 .lxCard(hero: true)
+                PathSettings()
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)

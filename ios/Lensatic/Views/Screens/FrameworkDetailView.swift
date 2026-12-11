@@ -78,7 +78,10 @@ struct FrameworkDetailView: View {
                 SwiftUI.Section {
                     FactRow(label: L.label("binds"), short: f.binds.short, line: f.binds.line, run: words.prose[words.binds])
                     FactRow(label: L.label("verified"), short: f.verifiedBy.short, line: f.verifiedBy.line, run: words.prose[words.verified])
-                    FactRow(label: L.label("size"), short: f.size.map { "\(Rules.grouped($0.count)) \($0.unit)" }.joined(separator: model.store.label("metaSeparator")), line: nil)
+                    // Round 9 (say it once): where the lead above gives every count, At a Glance does not count again
+                    if !FrameworkProse.leadGivesSize(f) {
+                        FactRow(label: L.label("size"), short: f.size.map { "\(Rules.grouped($0.count)) \($0.unit)" }.joined(separator: model.store.label("metaSeparator")), line: nil)
+                    }
                     HStack(alignment: .top, spacing: 12) {
                         FactRow(label: L.label("sits"), short: model.sitsLabel(f), line: f.sits.line)
                         StackGlyph(framework: f, width: 34).padding(.top, 4)
@@ -259,7 +262,8 @@ struct FactRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Eyebrow(text: label, small: true)
-            Text(short).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+            // a fact's short form is set as a heading: Title Case (Round 9, nit 1)
+            Text(TitleCase.apply(short)).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
             if let run {
                 ProseText(run: run, font: DS.style(.subheadline), color: Palette.fg2)
             } else if let line {
@@ -641,5 +645,21 @@ struct FrameworkProse {
         binds = b.text(f.binds.line)
         verified = b.text(f.verifiedBy.line)
         prose = b.applied(rules)
+    }
+
+    /// Whether the framework's lead sentence already gives every count of its size, as digits or as a word ("Six
+    /// Functions, 22 Categories and 106 Subcategories"): the Size row would then say the same numbers a line later.
+    static func leadGivesSize(_ f: Framework) -> Bool {
+        guard !f.size.isEmpty else { return false }
+        let lead = f.what.lowercased()
+        let words = Set(lead.split { !($0.isLetter || $0.isNumber || $0 == ",") }.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ",")) })
+        let speller = NumberFormatter()
+        speller.numberStyle = .spellOut
+        speller.locale = Locale(identifier: "en_US")
+        return f.size.allSatisfy { part in
+            let digits = String(part.count), grouped = Rules.grouped(part.count)
+            let spelled = speller.string(from: NSNumber(value: part.count)) ?? digits
+            return words.contains(digits) || words.contains(grouped) || lead.contains(grouped + " ") || words.contains(spelled)
+        }
     }
 }

@@ -261,9 +261,21 @@ final class LensaticUITests: XCTestCase {
     }
 
     /// The top of the tab bar, or the window's foot when no tab bar shows.
+    /// Round 9: the bar is the system's. On a phone it is at the foot; on the iPad it is at the top of the window,
+    /// so there the foot is the window's own.
     func tabBarTop() -> CGFloat {
-        let tab = app.descendants(matching: .any).matching(identifier: "tab-path").firstMatch
-        return tab.exists ? tab.frame.minY - 8 : app.windows.firstMatch.frame.maxY
+        let window = app.windows.firstMatch.frame
+        let bar = app.tabBars.firstMatch
+        guard bar.exists, bar.frame.minY > window.midY else { return window.maxY }
+        return bar.frame.minY
+    }
+
+    /// The foot of the system tab bar where it is at the top of the window (the iPad), else nil.
+    func tabBarBottomAtTop() -> CGFloat? {
+        let window = app.windows.firstMatch.frame
+        let bar = app.tabBars.firstMatch
+        guard bar.exists, bar.frame.maxY < window.midY else { return nil }
+        return bar.frame.maxY
     }
 
     /// The part of the screen a page shows: its scroll view below the navigation bar above it, or below the status bar,
@@ -276,7 +288,7 @@ final class LensaticUITests: XCTestCase {
         // the tab bar's own ground starts a few points above its buttons, and a plain scroll view's content shows through
         // it there (Lensatic 2.0: the Frameworks tab): a line in that band is measured against the bar, so the region an
         // audit reads ends above it
-        var top = max(frame.minY, bars.map(\.maxY).max() ?? statusBar, statusBar)
+        var top = max(frame.minY, bars.map(\.maxY).max() ?? statusBar, statusBar, tabBarBottomAtTop() ?? 0)
         let bottom = min(frame.maxY, window.maxY, tabBarTop() - 10)
         // Explore's matrix pins its jump row over the list once the row has scrolled away (build 6): a row under that bar
         // is hidden by it, and a contrast read of it measures the bar (Round 7: with the page margins of the design pass
@@ -310,7 +322,7 @@ final class LensaticUITests: XCTestCase {
 
     /// R5 (items 11, 12, 16): the five doors, the eyebrow and the footer fit the screen with nothing to scroll, in the light
     /// and the dark, at the default text size, on a phone 900 points tall or more (content release 1.0.1: each card now says
-    /// who it is for); the footer says where to switch paths.
+    /// who it is for); the footer says where to change the trailhead.
     func testWelcomeFitsWithoutScrolling() throws {
         defer { XCUIDevice.shared.appearance = .light }
         for appearance in [XCUIDevice.Appearance.light, .dark] {
@@ -318,8 +330,8 @@ final class LensaticUITests: XCTestCase {
             launch(door: nil)
             openQuestion()
             let window = app.windows.firstMatch.frame
-            let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Switch paths anytime from My Path'")).firstMatch
-            XCTAssertTrue(footer.exists, "the footer says where to switch paths")
+            let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Change your trailhead anytime in My Path'")).firstMatch
+            XCTAssertTrue(footer.exists, "the footer says where to change the trailhead")
             // Round 7: the eyebrow is drawn in capitals and read as written, so VoiceOver hears "My Path"
             XCTAssertTrue(app.staticTexts["My Path"].exists, "the eyebrow names My Path")
             // content release 1.0.1 (6.14, Ken's ruling of 7 November 2026): each trailhead says who it is for in one
@@ -335,33 +347,30 @@ final class LensaticUITests: XCTestCase {
     }
 
     /// R5 (item 17): the compass tile opens the story of the name as a sheet, and Done closes it. Since build 6 the tile is
-    /// in Home's header and on the trailhead question, and Home's About section has a row for the story too.
-    func testTheCompassOpensTheStory() throws {
+    /// Round 9: the story of the name has one door, the row on About. The compass in Home's header and on the trailhead
+    /// question is a mark and opens nothing.
+    func testTheStoryOfTheNameHasOneDoor() throws {
         launch(door: nil)
         openQuestion()
-        XCTAssertTrue(element("welcome-story").exists, "the question keeps its compass tile")
-        XCTAssertEqual(element("welcome-story").label, "Why Lensatic")
+        XCTAssertFalse(element("welcome-story").exists, "the question's compass is a mark, not a button")
+        XCTAssertFalse(app.buttons["Why Lensatic"].exists)
         element("welcome-cancel").tap()
-        let tile = element("home-story")
-        XCTAssertTrue(tile.waitForExistence(timeout: 10))
-        XCTAssertEqual(tile.label, "Why Lensatic")
-        XCTAssertGreaterThanOrEqual(tile.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(tile.frame.height, 44)
-        tile.tap()
-        XCTAssertTrue(element("story-sheet").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("home-door-maps").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Why Lensatic"].exists, "Home's compass is a mark, not a button")
+        XCTAssertFalse(element("home-why").exists, "Home has no row of its own for the story (Round 9, nit 4)")
+        // the one door: Home's closing row to About, then the row there
+        tap("home-about", in: "home")
+        XCTAssertTrue(element("about-screen").waitForExistence(timeout: 5))
+        tap("about-name", in: "about-screen")
+        XCTAssertTrue(element("story-sheet").waitForExistence(timeout: 5), "About's row opens the story")
         XCTAssertTrue(element("about-photo").exists, "the photo is in the sheet")
         // as with the other sheets: the region is what the sheet shows (the story scrolls past its foot), and text detection
-        // is left out, since Welcome behind the sheet shows text VoiceOver does not reach while it is open
+        // is left out, since the screen behind the sheet shows text VoiceOver does not reach while it is open
         let sheet = app.scrollViews["story-sheet"].firstMatch
         sleep(1)  // the sheet settles before the audit reads it (mid-animation its text reads as clipped)
         try audit("story sheet", region: visibleRegion(sheet), types: XCUIAccessibilityAuditType.all.subtracting(.elementDetection))
         element("story-done").tap()
-        XCTAssertTrue(element("home-door-maps").waitForExistence(timeout: 5))
-        // the visible row (Ken's ruling, 10 November 2026): Why "Lensatic"? at the foot of Home opens the same story
-        tap("home-why", in: "home")
-        XCTAssertTrue(element("story-sheet").waitForExistence(timeout: 5), "the row opens the story")
-        XCTAssertEqual(element("home-why").label.isEmpty, false)
-        element("story-done").tap()
+        XCTAssertTrue(element("about-name").waitForExistence(timeout: 5))
     }
 
     /// R5 (item 16): each new door opens a path of real steps with no countdown. Since build 6 the card says no dated
@@ -414,7 +423,7 @@ final class LensaticUITests: XCTestCase {
         check.tap()
         XCTAssertEqual(value("step-check-1"), "Done")
         XCTAssertEqual(value("step-check-2"), "Not done")
-        try audit("my path")
+        try auditScreen("my-path")
 
         app.terminate()
         // the app opens on Home (build 6): its Framework Maps door shows the trailhead and the step done, and opens My Path
@@ -443,7 +452,7 @@ final class LensaticUITests: XCTestCase {
         let hero = element("path-hero").label
         XCTAssertTrue(hero.contains("Path complete") && hero.contains("All \(steps) steps done"), hero)
         XCTAssertTrue(hero.contains("due") && hero.contains("days"), "the deadline still shows: \(hero)")
-        for id in ["path-next-guide", "path-next-plays", "path-next-trailhead", "path-next-changes"] { XCTAssertTrue(element(id).exists, id) }
+        for id in ["path-next-guide", "path-next-plays", "path-next-trailhead"] { XCTAssertTrue(element(id).exists, id) }
         XCTAssertFalse(element("step-check-1").exists, "the checked steps wait behind Show Completed Steps")
         try auditScreen("my-path")
         tap("path-show-done", in: "my-path")
@@ -493,7 +502,7 @@ final class LensaticUITests: XCTestCase {
         XCTAssertTrue(entry.waitForExistence(timeout: 5), "the step opens to the entries it names")
         entry.tap()
         XCTAssertTrue(element("entity-card-dod-zt-ot").waitForExistence(timeout: 5))
-        XCTAssertFalse(element("tab-path").exists, "a card is a full screen: the tab bar steps aside")
+        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertFalse(element("tab-path").exists, "a card is a full screen on a phone: the tab bar steps aside") }
         try audit("card dod-zt-ot")
         // the audit steps the text size up and back; the card's foot moves between pinned and inline as it does, so
         // the row is found again once the layout settles
@@ -512,13 +521,18 @@ final class LensaticUITests: XCTestCase {
         top.press(forDuration: 0.1, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: sheet.frame.midX, dy: 60)))
         try audit("sources dod-zt-ot", region: visibleRegion(sheet), types: XCUIAccessibilityAuditType.all.subtracting(.elementDetection))
         done.tap()
+        // Round 9: the primary button opens the document itself, in Safari's viewer inside the app
         XCTAssertTrue(element("card-read").waitForExistence(timeout: 5))
         element("card-read").tap()
-        XCTAssertTrue(element("sources-done").waitForExistence(timeout: 5), "the primary button opens it too")
-        element("sources-done").tap()
+        let readerDone = app.buttons.matching(NSPredicate(format: "label == 'Done' AND identifier != 'sources-done'")).firstMatch
+        XCTAssertTrue(readerDone.waitForExistence(timeout: 15), "the primary button opens the document in the reader")
+        XCTAssertFalse(element("sources-done").exists, "and not the Sources sheet")
+        XCTAssertEqual(app.state, .runningForeground, "the app stays in front: no system browser")
+        readerDone.tap()
+        XCTAssertTrue(element("card-back").waitForExistence(timeout: 10))
         element("card-back").tap()
         XCTAssertTrue(element("my-path").waitForExistence(timeout: 5))
-        XCTAssertTrue(element("tab-path").exists)
+        XCTAssertTrue(element("tab-path").waitForExistence(timeout: 5))
     }
 
     /// The department's own spelling, as the app resolves the token in a trailhead's name.
@@ -544,7 +558,7 @@ final class LensaticUITests: XCTestCase {
         try auditScreen("layer-screen-l3")
         tap("entry-dod-zt-strategy", in: "layer-screen-l3")
         XCTAssertTrue(element("entity-card-dod-zt-strategy").waitForExistence(timeout: 5), "the entry opens its card")
-        XCTAssertFalse(element("tab-path").exists, "a card is a full screen: the tab bar steps aside")
+        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertFalse(element("tab-path").exists, "a card is a full screen on a phone: the tab bar steps aside") }
         // the one Read More rule (content release 1.0.1): no card summary hides enough, so the card shows the one-liner whole
         XCTAssertGreaterThan(element("card-summary").label.count, 140, "the card shows the whole one-liner")
         XCTAssertFalse(element("card-summary-more").exists, "and no Read More")
@@ -699,7 +713,8 @@ final class LensaticUITests: XCTestCase {
         launch(door: nil)
         XCTAssertTrue(element("home").waitForExistence(timeout: 10), "a fresh install opens on Home")
         XCTAssertEqual(element("home-tagline").label, (Self.content["meta"] as? [String: Any])?["tagline"] as? String)
-        for tab in ["tab-home", "tab-frameworks", "tab-path", "tab-explore", "tab-search"] { XCTAssertTrue(element(tab).exists, tab) }
+        // the system tab bar names its buttons a moment after the first screen is up (Round 9), so each is waited for
+        for tab in ["tab-home", "tab-frameworks", "tab-path", "tab-explore", "tab-search"] { XCTAssertTrue(element(tab).waitForExistence(timeout: 5), tab) }
         XCTAssertLessThan(element("tab-frameworks").frame.minX, element("tab-path").frame.minX, "Frameworks is the second tab (Lensatic 2.0)")
         XCTAssertFalse(element("tab-library").exists, "the Library tab folded into Home")
         XCTAssertTrue(element("tab-home").isSelected)
@@ -715,7 +730,7 @@ final class LensaticUITests: XCTestCase {
         XCTAssertLessThan(element("home-countdown").frame.minY, element("home-door-maps").frame.maxY, "the countdown comes before the doors")
         // Round 3: the lead story is first, and it is the plays' door
         XCTAssertLessThan(element("home-door-playbook").frame.minY, element("home-countdown").frame.minY, "the story leads")
-        XCTAssertTrue(element("home-door-playbook").label.contains("insiders"), element("home-door-playbook").label)
+        XCTAssertTrue(element("home-door-playbook").label.contains("Insiders"), element("home-door-playbook").label)
         XCTAssertLessThan(element("home-story-play-insiders").frame.minX, element("home-story-play-containment").frame.maxX, "the two plays, in the story's order")
         let ids = ["home-door-playbook", "home-door-maps", "home-door-guide"]
         for id in ids { XCTAssertTrue(element(id).exists, id) }
@@ -783,7 +798,7 @@ final class LensaticUITests: XCTestCase {
 
     func testTheReferenceScreensAndTheAboutLinks() throws {
         launch(home: true)
-        for (row, screen) in [("home-glossary", "glossary-screen"), ("home-sources", "sources-screen"), ("home-changes", "changes-screen"), ("home-about", "about-screen")] {
+        for (row, screen) in [("home-glossary", "glossary-screen"), ("home-sources", "sources-screen"), ("home-about", "about-screen")] {
             tap(row, in: "home")
             XCTAssertTrue(element(screen).waitForExistence(timeout: 5), screen)
             try auditScreen(screen)
@@ -818,7 +833,6 @@ final class LensaticUITests: XCTestCase {
             (["-LensaticNav", "glossary-list"], "glossary-screen"),
             (["-LensaticNav", "sources"], "sources-screen"),
             (["-LensaticNav", "about"], "about-screen"),
-            (["-LensaticNav", "changes", "-LensaticChangesViewed", "1.2.16"], "changes-screen"),
         ] + Self.frameworkScreens
         // in the light theme and in the dark (R4), the device's own appearance setting
         defer { XCUIDevice.shared.appearance = .light }
@@ -854,63 +868,19 @@ final class LensaticUITests: XCTestCase {
 
     // MARK: R3
 
-    /// What Changed (R5, item 19) shows on My Path while it has news newer than the last visit, each item marked New,
-    /// and opens an item's card; the list groups by day with a plain intro, keeps the source checks behind a toggle, and a
-    /// visit puts My Path's section away, which a relaunch remembers. Home's row then dates the latest news.
-    func testWhatChangedShowsUntilTheListIsVisited() throws {
-        launch(door: "dow", checked: "1,2", ["-LensaticChangesViewed", "1.2.16"])
-        XCTAssertTrue(element("my-path").waitForExistence(timeout: 10))
-        XCTAssertTrue(element("what-changed").waitForExistence(timeout: 5), "newer news shows on My Path")
-        try auditScreen("my-path")  // the whole screen at the top
-        let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'change-1.2.'")).firstMatch
-        var tries = 0
-        while !first.isHittable || first.frame.maxY > tabBarTop(), tries < 12 { app.scrollViews["my-path"].swipeUp(velocity: .slow); tries += 1 }
-        XCTAssertTrue(first.label.hasPrefix("New"), "a new item says so: \(first.label)")
-        XCTAssertFalse(first.label.contains("affects") || first.label.contains("Layer"), first.label)
-        sleep(1)  // the scroll settles before the audit reads the screen
-        // contrast is read where the same rows sit at rest, on the full list below; every other check runs here
-        print("AUDIT what changed: contrast read on the changes screen at rest, not after the swipe")
-        var cut = false
-        try audit("what changed", region: element("what-changed").frame.intersection(visibleRegion(app.scrollViews["my-path"].firstMatch)),
-                  types: XCUIAccessibilityAuditType.all.subtracting(.contrast), cutText: { cut = true })
-        // text with no element is a row the tab bar's edge cuts (Round 7: the third row came to rest across it): read again
-        // with the page moved on by less than two lines and held still, as auditScreen does; that reading fails like any other
-        if cut {
-            let page = app.scrollViews["my-path"].firstMatch
-            let from = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -40)), withVelocity: .slow, thenHoldForDuration: 0.4)
-            settle()
-            try audit("what changed, moved on", region: element("what-changed").frame.intersection(visibleRegion(page)), types: .elementDetection)
-        }
-        first.tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'entity-card-'")).firstMatch
-            .waitForExistence(timeout: 5), "an item opens its entry's card")
-        element("card-back").tap()
-        tap("changes-all", in: "my-path")
-        XCTAssertTrue(element("changes-screen").waitForExistence(timeout: 5))
-        XCTAssertEqual(element("changes-intro").label, "What moved in the frameworks, newest first.")
-        let checks = app.descendants(matching: .any).matching(NSPredicate(format: "identifier ENDSWITH '/recheck'"))
-        XCTAssertEqual(checks.count, 0, "source checks are off by default")
-        try auditScreen("changes-screen")
-        let toggle = element("changes-checks")
-        XCTAssertEqual(toggle.value as? String, "Off")
-        toggle.tap()
-        XCTAssertEqual(toggle.value as? String, "On")
-        XCTAssertTrue(checks.firstMatch.waitForExistence(timeout: 3), "the toggle shows them")
-        element("back").tap()
+    /// What Changed is cut (Round 9, Ken's nit 6): no row on Home, no section on My Path, and an address that named the
+    /// screen opens All Sources, which keeps each source's last-verified date.
+    func testWhatChangedIsGoneAndItsAddressOpensAllSources() throws {
+        launch(door: "dow", checked: "1,2", ["-LensaticNav", "changes"])
+        XCTAssertTrue(element("sources-screen").waitForExistence(timeout: 10), "the old address opens All Sources")
+        XCTAssertFalse(element("changes-screen").exists)
+        goBack(from: "sources-screen")
+        XCTAssertTrue(element("home").waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal("home-about", in: "home").exists)
+        XCTAssertFalse(element("home-changes").exists, "Home has no row for it")
+        showTab("tab-path")
         XCTAssertTrue(element("my-path").waitForExistence(timeout: 5))
-        XCTAssertFalse(element("what-changed").waitForExistence(timeout: 2), "a visit to the list puts the section away")
-        app.terminate()
-        launch(reset: false, door: nil)
-        XCTAssertTrue(element("my-path").waitForExistence(timeout: 10))
-        XCTAssertFalse(element("what-changed").waitForExistence(timeout: 2), "and it stays away after a relaunch")
-        showTab("tab-home")
-        tap("home-changes", in: "home")
-        XCTAssertTrue(element("changes-screen").waitForExistence(timeout: 5), "Home's row opens the list")
-        element("back").tap()
-        // the content release's day (6.19: What Changed's value is the content date)
-        XCTAssertTrue(element("home-changes").label.contains("What Changed"), element("home-changes").label)
-        XCTAssertNotNil(element("home-changes").label.range(of: #"\d{1,2} [A-Z][a-z]{2}"#, options: .regularExpression), element("home-changes").label)
+        XCTAssertFalse(element("what-changed").exists, "My Path has no section for it")
     }
 
     /// A tap on the widget opens its link, lensatic://open/step:dow:3, which opens that step on My Path (the widget's
@@ -970,7 +940,7 @@ final class LensaticUITests: XCTestCase {
     /// The order VoiceOver moves through My Path (R4), with each element's label, value and frame, attached as JSON for
     /// the review sheet's focus walk; every element in it has a label, and the steps read in their order.
     func testMyPathsVoiceOverOrder() throws {
-        launch(door: "dow", checked: "1,2", ["-LensaticChangesViewed", "1.2.16"])
+        launch(door: "dow", checked: "1,2")
         XCTAssertTrue(element("my-path").waitForExistence(timeout: 10))
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "my-path-focus-screen"
@@ -1002,7 +972,7 @@ final class LensaticUITests: XCTestCase {
     func testEveryScreensControlsHaveSpokenLabels() throws {
         continueAfterFailure = true
         let screens: [([String], String)] = [
-            (["-LensaticTab", "path", "-LensaticChangesViewed", "1.2.16"], "my-path"),
+            (["-LensaticTab", "path"], "my-path"),
             (["-LensaticTab", "explore"], "explore"),
             (["-LensaticTab", "explore", "-LensaticExplore", "matrix"], "explore"),
             (["-LensaticTab", "explore", "-LensaticExplore", "functions"], "explore"),
@@ -1018,7 +988,6 @@ final class LensaticUITests: XCTestCase {
             (["-LensaticNav", "glossary-list"], "glossary-screen"),
             (["-LensaticNav", "sources"], "sources-screen"),
             (["-LensaticNav", "about"], "about-screen"),
-            (["-LensaticNav", "changes", "-LensaticChangesViewed", "1.2.16"], "changes-screen"),
         ] + Self.frameworkScreens
         // LENSATIC_LABELS_ONLY (a quick run while fixing): only the screens whose id is listed
         let only = ProcessInfo.processInfo.environment["LENSATIC_LABELS_ONLY"].map { Set($0.split(separator: ",").map(String.init)) }
@@ -1033,22 +1002,26 @@ final class LensaticUITests: XCTestCase {
             report.append("== \(args.joined(separator: " "))")
             // one snapshot of the tree, read at once (a query per element is minutes on a long screen)
             let kinds: Set<XCUIElement.ElementType> = [.button, .image, .link, .staticText, .switch, .textField, .searchField]
-            func walk(_ e: XCUIElementSnapshot) {
+            func walk(_ e: XCUIElementSnapshot, in parent: XCUIElementSnapshot?) {
                 // the system list's own row chevron (NavigationLink, content release 1.0.1): VoiceOver reads it as part of its
                 // row and never stops on it
                 let accessory = e.elementType == .image && e.identifier == "chevron.forward"
                 if kinds.contains(e.elementType), !e.frame.isEmpty, !accessory {
                     let label = e.label
                     report.append("\(e.elementType.rawValue)\t\(label)\t\((e.value as? String) ?? "")")
-                    if e.elementType != .staticText {
+                    // a menu whose label is a row of several parts (My Path's widget setting, Round 9) is a named button
+                    // that holds the system's own button, with the same frame and no name: one control, said by the outer
+                    let menuInside = e.elementType == .button && parent?.elementType == .button && !(parent?.label.isEmpty ?? true)
+                        && abs((parent?.frame.minY ?? -1) - e.frame.minY) < 1 && abs((parent?.frame.height ?? -1) - e.frame.height) < 1
+                    if e.elementType != .staticText, !menuInside {
                         XCTAssertFalse(label.trimmingCharacters(in: .whitespaces).isEmpty, "\(id): a \(e.elementType.rawValue) with no label [\(e.identifier)] at \(e.frame), in \(e.children.count) children")
                     }
                     XCTAssertNil(raw.firstMatch(in: label, range: NSRange(label.startIndex..., in: label)), "\(id): \(label)")
                     XCTAssertFalse(label.contains("\u{2014}"), "\(id): an em dash in \(label)")
                 }
-                e.children.forEach(walk)
+                e.children.forEach { walk($0, in: e) }
             }
-            walk(try app.snapshot())
+            walk(try app.snapshot(), in: nil)
         }
         let a = XCTAttachment(string: report.joined(separator: "\n"))
         a.name = "voiceover-labels"
@@ -1153,14 +1126,17 @@ final class LensaticUITests: XCTestCase {
         XCTAssertTrue(summary.exists, "the play opens on its summary")
         let outline = element("outline")
         XCTAssertLessThan(summary.frame.minY, outline.frame.minY, "summary first, then the outline")
-        XCTAssertEqual(outline.value as? String, "Collapsed")
-        outline.tap()
-        XCTAssertEqual(outline.value as? String, "Expanded")
+        XCTAssertTrue(outline.label.hasPrefix("Outline, "), outline.label)
         try auditScreen("play-screen")
+        // Round 9: the outline opens as a sheet, and closes when a section is picked
+        outline.tap()
+        XCTAssertTrue(element("outline-done").waitForExistence(timeout: 5), "the outline is a sheet")
         let entry = element("outline-5")
         XCTAssertTrue(entry.waitForExistence(timeout: 5))
         let title = entry.label.split(separator: ",").last.map { $0.trimmingCharacters(in: .whitespaces) } ?? entry.label
         entry.tap()
+        XCTAssertTrue(element("outline-done").waitForNonExistence(timeout: 5), "picking a section closes the sheet")
+        sleep(1)  // the scroll to the section settles
         let heading = app.staticTexts.matching(NSPredicate(format: "label == %@", title)).allElementsBoundByIndex.first { $0.frame.minY > 0 }
         XCTAssertNotNil(heading, "the section's heading: \(title)")
         let top = app.windows.firstMatch.frame.minY

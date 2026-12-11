@@ -11,6 +11,9 @@ struct ExploreView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// The matrix's jump row has scrolled out of view (build 6): its pinned copy shows at the top of the screen.
     @State private var jumpAway = false
+    /// Where the in-list jump row, the pinned copy and the screen's top edge are, kept outside the view's state so a
+    /// change of place redraws nothing.
+    @State private var jumpPlace = JumpPlace()
     /// The function the jump row last scrolled to: its code is marked until the reader scrolls the list themselves.
     @State private var jumped: FunctionID?
 
@@ -27,16 +30,27 @@ struct ExploreView: View {
                         .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 4, trailing: 0))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                    // the modes: a segmented control under the title
-                    if !typeSize.isAccessibilitySize { ModePicker(options: options, selection: $model.explore, identifier: "explore") }
+                    // the modes: a segmented control under the title, then one line on what the chosen view is (Round 9:
+                    // each of the three views says what it is, in the same place)
+                    if !typeSize.isAccessibilitySize {
+                        ModePicker(options: options, selection: $model.explore, identifier: "explore")
+                        modeLine
+                            // the line is the section's last row, and a row is clipped to its section's rounded
+                            // corner: the space under the line keeps a second line's first letter clear of that corner
+                            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 14, trailing: 0))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
                 }
-                // at the accessibility sizes, a section of rows, one per mode
+                // the space under the line is the row's own, so the gap to the view below is the list's less that
+                .listSectionSpacing(typeSize.isAccessibilitySize ? 35 : 12)
+                // at the accessibility sizes, a section of rows, one per mode, with the line under it
                 if typeSize.isAccessibilitySize {
-                    SwiftUI.Section { ModePicker(options: options, selection: $model.explore, identifier: "explore") }
+                    SwiftUI.Section { ModePicker(options: options, selection: $model.explore, identifier: "explore") } footer: { modeLine }
                 }
                 switch model.explore {
                 case .stack: StackView()
-                case .matrix: MatrixView(jumps: jumps, jumpAway: $jumpAway, jumped: jumped) { jump($0, proxy) }
+                case .matrix: MatrixView(jumps: jumps, jumped: jumped, jumpRowPlaced: jumpRowPlaced, jumpRowLeft: jumpRowLeft) { jump($0, proxy) }
                 case .functions: FunctionsView()
                 }
             }
@@ -54,11 +68,19 @@ struct ExploreView: View {
                     .padding(.horizontal, 20).padding(.vertical, 6)
                     .background(Palette.bg)
                     .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
+                    .background(GeometryReader { g in
+                        Color.clear.onChange(of: g.frame(in: .global).maxY, initial: true) { _, y in jumpPlace.pinnedBottom = y }
+                    })
             }
         }
+        // the screen's own top edge and height, read outside the pinned row's inset
+        .background(GeometryReader { g in
+            Color.clear.onChange(of: g.safeAreaInsets.top + g.frame(in: .global).minY, initial: true) { _, y in jumpPlace.top = y }
+                .onChange(of: g.frame(in: .global).midY, initial: true) { _, y in jumpPlace.middle = y }
+        })
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("explore")
-        .onChange(of: model.explore) { jumpAway = false; jumped = nil }
+        .onChange(of: model.explore) { jumpAway = false; jumped = nil; jumpPlace.rowTop = .greatestFiniteMagnitude }
         .onChange(of: model.matrixView) { jumped = nil }
         // the reader's own scroll takes the mark off: the row no longer knows which function is at the top
         .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in if jumped != nil { jumped = nil } })
@@ -74,12 +96,51 @@ struct ExploreView: View {
         }
     }
 
+    /// One line on what the chosen view is, counted from the content: the stack's layers, the matrix's functions, the
+    /// six functions' questions.
+    private var modeLine: some View {
+        func spell(_ n: Int) -> String { NumberFormatter.localizedString(from: NSNumber(value: n), number: .spellOut) }
+        let layers = model.store.content.layers.filter { !$0.isColumn }.count, functions = model.store.content.functions.count
+        let line: String
+        switch model.explore {
+        case .stack: line = "\(spell(layers).capitalized) layers, from what leadership funds down to who checks. AI runs alongside."
+        case .matrix: line = "Zero trust, pillar by pillar, under the \(spell(functions)) CSF functions. Tap a row for the full text."
+        case .functions: line = "The \(spell(functions)) CSF functions: the question each one asks, and where zero trust lands."
+        }
+        // one intro style for a tab (the fresh review of build 10): the Frameworks tab's, at the page's own edge
+        // (at the accessibility sizes it is the section's footnote, so the view itself starts sooner)
+        return Text(line).font(typeSize.isAccessibilitySize ? DS.style(.footnote) : DS.step).foregroundStyle(Palette.fg2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("explore-line")
+    }
+
+    /// The in-list jump row is on screen at this place. Its pinned copy shows once the row has gone above the top edge,
+    /// and goes only when the row is whole below the copy. (Until build 10 the row's appearing and disappearing set
+    /// this. The copy is an inset, and adding or removing it can move the list by the copy's height: with the row
+    /// within that distance of the top edge, each change undid the other, and the screen redrew without end. Apple's
+    /// text size audit found it, with the list scrolled a little and the text size changing.)
+    private func jumpRowPlaced(_ frame: CGRect) {
+        jumpPlace.rowTop = frame.minY
+        if jumpAway {
+            if frame.minY >= max(jumpPlace.pinnedBottom, jumpPlace.top) { jumpAway = false }
+        } else if frame.maxY < jumpPlace.top {
+            jumpAway = true
+        }
+    }
+
+    /// The list let the in-list jump row go: it is far off screen. Above means the reader scrolled past it; below
+    /// (larger text moved it down before the reader reached it) means there is nothing to pin yet.
+    private func jumpRowLeft() {
+        if jumpPlace.rowTop < jumpPlace.middle { jumpAway = true }
+    }
+
     /// Scroll the matrix to a function's first row, at the top of the list under the pinned row, and mark its code there:
     /// the function's own header is then just above the screen's edge, and the mark says where the reader is. (A list
     /// honours a top or a bottom anchor exactly and centres anything between, so the header cannot be held in view.)
     private func jump(_ function: FunctionID, _ proxy: ScrollViewProxy) {
         let screen = model.screen("matrix-\(model.matrixView.rawValue)") { MatrixScreen(store: model.store, view: model.matrixView) }
-        guard let first = screen.functions.first(where: { $0.function.id == function })?.rows.first else { return }
+        guard let found = screen.functions.first(where: { $0.function.id == function }), let first = found.rows.first else { return }
+        Spoken.arrived(found.function.name)
         let target = MatrixView.rowID(function, first.pillar)
         jumped = function
         withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy.scrollTo(target, anchor: .top) }
@@ -87,6 +148,14 @@ struct ExploreView: View {
         // second one lands exactly (the fresh-eyes review of build 6, finding 26)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { proxy.scrollTo(target, anchor: .top) }
     }
+}
+
+/// Where the matrix's jump row and its pinned copy are on screen. A class, so writing a place redraws nothing.
+final class JumpPlace {
+    var rowTop: CGFloat = .greatestFiniteMagnitude
+    var pinnedBottom: CGFloat = 0
+    var top: CGFloat = 0
+    var middle: CGFloat = 400
 }
 
 /// The matrix's jump row (build 6): the six CSF functions by their codes (GV ID PR DE RS RC), each a control that scrolls
@@ -194,7 +263,7 @@ struct StackView: View {
         if !L.adversary.isEmpty, let group = L.adversary.first.flatMap({ L.group($0.group) }) {
             SwiftUI.Section {
                 NavigationLink(value: Nav.group(group.id)) {
-                    TileRow(icon: RowIcon.adversary, title: L.label("adversaryColumn"), subtitle: L.label("adversaryLine"),
+                    TileRow(icon: RowIcon.adversary, title: TitleCase.apply(L.label("adversaryColumn")), subtitle: L.label("adversaryLine"),
                             detail: L.adversary.count == 1 ? "1 \(L.label("knowledgeBase"))" : "\(L.adversary.count) \(L.label("knowledgeBases"))")
                 }
                 .accessibilityIdentifier("layer-adversary")
@@ -204,10 +273,9 @@ struct StackView: View {
         }
     }
 
-    /// The section's footer, with the number of layers counted from the content.
+    /// The section's footer: how the rows count. What the stack is, is the line under Explore's picker (Round 9).
     private func intro(_ screen: StackScreen) -> String {
-        let n = NumberFormatter.localizedString(from: NSNumber(value: screen.layers.count), number: .spellOut).capitalized
-        return "\(n) layers, from what leadership funds down to who checks. AI runs alongside. A framework on more than one layer is counted on each."
+        "A framework on more than one layer is counted on each."
     }
 
     private func layerRow(_ layer: Layer, onPath: String?) -> TileRow {
@@ -217,7 +285,7 @@ struct StackView: View {
         let own = Set(StackScreen.entryIds(layer, store: model.store))
         let n = own.count + model.frameworks.frameworks(onLayer: layer.id).filter { f in f.entityId.map { !own.contains($0) } ?? true }.count
         return TileRow(icon: RowIcon.layer(layer.order), title: TitleCase.apply(layer.name), subtitle: layer.shortQuestion,
-                       detail: n == 1 ? "1 framework" : "\(n) frameworks", note: layer.id == onPath ? "On your path" : nil)
+                       detail: n == 1 ? "1 framework" : "\(n) frameworks", note: layer.id == onPath ? "On Your Path" : nil)
     }
 
     private func columnCount(_ column: Layer) -> String {
@@ -251,8 +319,10 @@ struct MatrixView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// On a phone (build 6): the jump row under the model picker, whether it has scrolled away, and the jump itself.
     var jumps = false
-    @Binding var jumpAway: Bool
     var jumped: FunctionID?
+    /// The in-list jump row's place on screen as it moves, and the moment the list lets the row go.
+    var jumpRowPlaced: (CGRect) -> Void = { _ in }
+    var jumpRowLeft: () -> Void = {}
     var jump: (FunctionID) -> Void = { _ in }
 
     /// A row's identity in the list: its function and pillar, so every row is its own (a pillar repeats under each
@@ -262,10 +332,9 @@ struct MatrixView: View {
     var body: some View {
         @Bindable var model = model
         let screen = model.screen("matrix-\(model.matrixView.rawValue)") { MatrixScreen(store: model.store, view: model.matrixView) }
+        // the view's one line is under Explore's picker (Round 9); the second line that stood here said it again
         SwiftUI.Section {
             ModePicker(options: PillarView.allCases.map { ($0, viewName($0)) }, selection: $model.matrixView, identifier: "pillar-view")
-        } footer: {
-            if !jumps { ListNote(intro(screen)).font(DS.style(.footnote)) }
         }
         if jumps {
             // a section of its own, close under the picker, so the picker's card keeps its corners at every text size
@@ -275,10 +344,10 @@ struct MatrixView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     // once this row scrolls away its pinned copy takes over at the top of the screen
-                    .onAppear { jumpAway = false }
-                    .onDisappear { jumpAway = true }
-            } footer: {
-                ListNote(intro(screen)).font(DS.style(.footnote))
+                    .background(GeometryReader { g in
+                        Color.clear.onChange(of: g.frame(in: .global), initial: true) { _, f in jumpRowPlaced(f) }
+                    })
+                    .onDisappear { jumpRowLeft() }
             }
             .listSectionSpacing(8)
         }
@@ -314,13 +383,6 @@ struct MatrixView: View {
 }
 
 extension MatrixView {
-    /// One short line, counted from the content: the functions, and the pillars in the chosen view.
-    func intro(_ screen: MatrixScreen) -> String {
-        func spell(_ n: Int) -> String { NumberFormatter.localizedString(from: NSNumber(value: n), number: .spellOut) }
-        let pillars = screen.functions.first?.rows.count ?? 0
-        return "\(spell(screen.functions.count).capitalized) functions, each with a row for the \(spell(pillars)) pillars of the view. Tap a row for the full text."
-    }
-
     /// A view's name for the control: the label before its colon, in Title Case (the counts are in the line above).
     func viewName(_ view: PillarView) -> String {
         let label = model.store.label(view == .dow ? "pillarViewDow" : "pillarViewCisa")
@@ -354,14 +416,14 @@ struct FunctionSection: View {
             VStack(alignment: .leading, spacing: 10) {
                 ProseText(run: prose[card.question], font: DS.style(.headline), color: Palette.fg)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(model.store.label("whereZtLands")).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                    Text(TitleCase.apply(model.store.label("whereZtLands"))).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
                     ProseText(run: prose[card.landing], font: DS.style(.subheadline), color: Palette.fg)
                 }
-                FlowLayout(spacing: 6) {
+                // Round 9: the category codes are identifiers, set as identifiers (the mono face, no capsule). In
+                // capsules they had the shape of the app's chips, which open something, and these do not
+                FlowLayout(spacing: 12, lineSpacing: 4) {
                     ForEach(card.function.categories, id: \.code) { c in
-                        Text(c.code).font(DS.style(.caption)).foregroundStyle(Palette.fg2)
-                            .padding(.horizontal, 8).padding(.vertical, 4)
-                            .background(Palette.bg3, in: Capsule())
+                        Text(c.code).font(DS.nodeId).foregroundStyle(Palette.fg2)
                             .accessibilityLabel("\(c.code), \(c.name)")
                     }
                 }
@@ -372,10 +434,10 @@ struct FunctionSection: View {
             // the pillars one tap down, the row the control (a hidden chevron turns), so nothing in it goes unnamed
             Button { open.toggle() } label: {
                 HStack {
-                    Text("By Pillar").font(DS.style(.body)).foregroundStyle(Palette.accent)
+                    Text("By Pillar").font(DS.style(.body)).foregroundStyle(Palette.fg)
                         .fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                     Spacer()
-                    Chevron().rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
+                    Disclosure(open: open)
                 }
                 .frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -507,7 +569,7 @@ struct HelperRow: View {
                 ProseText(run: prose[helper.question], font: DS.style(.body), color: Palette.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
-                Chevron().rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
+                Disclosure(open: open)
             }
             .frame(minHeight: 44).contentShape(Rectangle())
         }

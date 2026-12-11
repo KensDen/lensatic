@@ -237,7 +237,7 @@ struct SourcesScreen {
         groups = [("groupFrameworks", store.frameworks), ("groupSources", store.sources), ("groupSolutions", store.solutions)]
             .filter { !$0.1.isEmpty }
             .map { key, items in
-                Group(title: store.label(key), entries: items.map { e in (e, b.add(SourcesScreen.cite(e), interactive: true)) })
+                Group(title: store.label(key), entries: items.map { e in (e, b.add(SourcesScreen.rowCite(e), interactive: true)) })
             }
         prose = b.applied(store.rules)
     }
@@ -248,14 +248,40 @@ struct SourcesScreen {
         if let ed = Rules.citeEdition(title: e.title, edition: e.edition, date: e.date) { spans += [Span(ed), Span(", ")] }
         return spans + [Span(Rules.formatDate(e.date), role: .hard), Span(".")]
     }
+
+    /// The citation under a row that is headed by the entry's name (Round 9, say it once): the printed title and the
+    /// edition are left out where the name above already says them ("NIST Cybersecurity Framework 2.0" over "The NIST
+    /// Cybersecurity Framework (CSF) 2.0"; "NIST SP 800-207" over the edition "NIST SP 800-207"). The publisher and the
+    /// date always show; a printed title that differs from the name shows as printed.
+    static func rowCite(_ e: Entity) -> [Span] {
+        func plain(_ s: String) -> String {
+            var t = s.replacingOccurrences(of: "\\s*\\([^)]*\\)", with: "", options: .regularExpression).lowercased()
+            if t.hasPrefix("the ") { t.removeFirst(4) }
+            return t.filter { $0.isLetter || $0.isNumber }
+        }
+        let name = plain(e.name), title = plain(e.title)
+        var spans: [Span] = []
+        if title.isEmpty || !name.contains(title) { spans += [Span(e.title), Span(". ")] }
+        spans += [Span(e.publisher), Span(", ")]
+        if let ed = Rules.citeEdition(title: e.title, edition: e.edition, date: e.date) {
+            let said = plain(ed)
+            // an edition that is a code ("Version OT.1.3") is read and left alone: with the title above it gone, the
+            // first-use rule took the code's letters for the abbreviation and spelled it out inside the version
+            let code = ed.range(of: "[A-Z]{2,}\\.[0-9]", options: .regularExpression) != nil
+            if said.count < 4 || !name.contains(said) { spans += [Span(ed, role: code ? .hard : .running), Span(", ")] }
+        }
+        return spans + [Span(Rules.formatDate(e.date), role: .hard), Span(".")]
+    }
 }
 
-/// Why "Lensatic" (Library, Reference): the story of the name with the maker's photo, the versions and the release
-/// date, the wayfinder line, what the map is and is not, how it was checked and built, and the links.
+/// About Lensatic (Home's closing row): what the app does (the wayfinder line and zero trust as the spine), the versions
+/// and the release date, the story of the name with the maker's photo (shown in its sheet), what the map is and is not,
+/// how it was checked and built, and the links.
 struct AboutScreen {
     let prose: Prose
     let name: String
     let version: String
+    let intro: [Int]
     let paragraphs: [Int]
     let small: [Int]
     let counts: [(status: Verification.Status, label: String, count: Int)]
@@ -275,10 +301,12 @@ struct AboutScreen {
         version = [store.appVersion, "\(store.label("contentVersion")) \(meta.contentVersion)",
                    "\(store.label("contentUpdated")) \(Rules.formatDate(meta.builtOn))",
                    "\(store.label("checkedThrough")) \(Rules.formatDate(store.latestCheck))"].filter { !$0.isEmpty }.joined(separator: sep)
-        // the story leads the screen, so its runs come first and take the first uses
+        // Round 9 (Ken's nit 4): the screen opens on what the app does, the wayfinder line and zero trust as the spine,
+        // each said once; so those runs come first and take the first uses. The story of the name is in its sheet.
+        intro = [b.text(meta.wayfinder), b.text(meta.ztSpine)]
         storyHeading = store.label("whyNameHeading")
         story = (meta.about.nameStory ?? []).map { b.text($0) }
-        paragraphs = [b.text(meta.wayfinder), b.text(meta.about.notAffiliated)]
+        paragraphs = [b.text(meta.about.notAffiliated)]
         small = [b.text(store.label("dowNote")), b.text(store.content.orgs.dow.statusNote), b.text(meta.about.offline), b.text(meta.about.licensing)]
         counts = Verification.Status.allCases.map { ($0, store.content.ui.status[$0.rawValue] ?? $0.rawValue, store.counts[$0] ?? 0) }
         madeBy = store.maker.isEmpty ? nil : "\(store.label("madeBy")) \(store.maker)"

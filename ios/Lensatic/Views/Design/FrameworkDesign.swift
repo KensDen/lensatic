@@ -58,7 +58,8 @@ extension AppModel {
         }
         parts += columns.map(\.name)
         if !f.compliance { parts.append(frameworks.label("adversaryColumn")) }
-        return parts.joined(separator: ", ")
+        // a place's name, in Title Case wherever it shows (Round 9): the card, the fact row, a comparison
+        return TitleCase.apply(parts.joined(separator: ", "))
     }
 
     /// The short form for a chip: "L4", "L1 · L4 · L5", "AI", "ADV".
@@ -124,7 +125,7 @@ struct CountdownCard: View {
         (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))) {
             CountdownDial(days: days, base: compact ? 48 : 60)
             VStack(alignment: .leading, spacing: 2) {
-                Text(deadline.label).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+                Text(TitleCase.apply(deadline.label)).font(DS.style(.headline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
                 // Round 8: the dial holds the number, so the line does not say it again: "days to 30 Sep 2027"
                 MetaLine(parts: CountdownCard.line(deadline, days: days, labels: L), separator: model.store.label("metaSeparator"))
             }
@@ -198,6 +199,8 @@ struct FrameworkCard: View {
                         StackGlyph(framework: f)
                         Text(model.sitsShort(f)).font(DS.eyebrowSmall).foregroundStyle(Palette.fg2).lineLimit(1)
                     }
+                    // Round 9: the card opens the framework's screen, so it shows the chevron every row that opens shows
+                    Chevron().padding(.top, 3)
                 }
             }
             Text(f.purpose).font(DS.style(.subheadline)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
@@ -226,13 +229,14 @@ struct FrameworkCard: View {
     private func fact(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label.uppercased()).font(DS.factLabel).foregroundStyle(Palette.fg2)
-            Text(value).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
+            Text(TitleCase.apply(value)).font(DS.style(.footnote, .semibold)).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     /// The card's size fact: the last and largest count ("106 Subcategories").
     static func sizeShort(_ f: Framework) -> String {
-        f.cardSize ?? f.size.last.map { "\(Rules.grouped($0.count)) \($0.unit)" } ?? ""
+        // a short value, in Title Case as the card's other values are ("1,014 Controls and Enhancements")
+        TitleCase.apply(f.cardSize ?? f.size.last.map { "\(Rules.grouped($0.count)) \($0.unit)" } ?? "")
     }
 
     static func spoken(_ f: Framework, model: AppModel, deadline: DatedDeadline?, days: Int?) -> String {

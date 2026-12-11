@@ -121,7 +121,7 @@ struct Glance: Sendable, Equatable {
     var voiceOver: String {
         guard let door else {
             let due = countdown.map { $0.days == 0 ? "\($0.label) is due today. " : "\($0.days) \($0.days == 1 ? "day" : "days") to \($0.label). " } ?? ""
-            return "Lensatic. \(due)Pick a trailhead to start your path."
+            return "Lensatic. \(due)Choose a trailhead to start your path."
         }
         var parts = ["Lensatic, \(door)"]
         if let c = countdown { parts.append(c.days == 0 ? "\(c.label) is due today" : "\(c.days) \(c.days == 1 ? "day" : "days") to \(c.label)") }

@@ -126,7 +126,7 @@ struct PathWidgetView: View {
                 Text("\(g.done)/\(g.total)").font(big).foregroundStyle(Palette.fg).minimumScaleFactor(0.6).lineLimit(1)
                 Text("steps done").font(small).foregroundStyle(Palette.fg2)
             } else if g.door == nil {
-                Text("Pick a trailhead").font(title).foregroundStyle(Palette.fg).lineLimit(3)
+                Text("Choose a trailhead").font(title).foregroundStyle(Palette.fg).lineLimit(3)
             } else if let n = g.next {
                 Text("NEXT · STEP \(n.order) OF \(g.total)").font(eyebrow).foregroundStyle(Palette.accent).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
                 Text(n.title).font(title).foregroundStyle(Palette.fg).lineLimit(3).minimumScaleFactor(0.85)
@@ -143,7 +143,7 @@ struct PathWidgetView: View {
                 Text(door).font(next).foregroundStyle(Palette.fg2).lineLimit(2)
             } else if g.door == nil, g.countdown != nil, family == .systemSmall {
                 // Lensatic 2.0: the countdown shows before a trailhead is picked, with what to do first under it
-                Text("Pick a trailhead").font(next).foregroundStyle(Palette.accent).lineLimit(2)
+                Text("Choose a trailhead").font(next).foregroundStyle(Palette.accent).lineLimit(2)
             }
         }
     }
@@ -158,7 +158,7 @@ struct PathWidgetView: View {
                 Text("ALL STEPS DONE").font(eyebrow).foregroundStyle(Palette.accent)
             } else if g.door == nil {
                 Text("START HERE").font(eyebrow).foregroundStyle(Palette.accent).widgetAccentable()
-                Text("Pick a trailhead to get your steps").font(title).foregroundStyle(Palette.fg).lineLimit(3)
+                Text("Choose a trailhead to get your steps").font(title).foregroundStyle(Palette.fg).lineLimit(3)
             }
             Spacer(minLength: 4)
             // the bar, unless the left half already counts the steps (no deadline ahead)

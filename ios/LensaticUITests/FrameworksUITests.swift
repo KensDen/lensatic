@@ -36,7 +36,7 @@ extension LensaticUITests {
         let countdown = element("home-countdown")
         XCTAssertTrue(countdown.label.contains("days: Target Level zero trust"), countdown.label)
         XCTAssertTrue(countdown.label.contains("2027"), countdown.label)
-        XCTAssertTrue(element("home-frameworks").label.contains("\(Self.frameworkIds.count) frameworks"), element("home-frameworks").label)
+        XCTAssertTrue(element("home-frameworks").label.contains("\(Self.frameworkIds.count) Frameworks"), element("home-frameworks").label)
         // a reader's own framework is named on the first screen and is one tap away. Round 7b: on a phone the row shows
         // whole chips only, never half a name, so the second one may be a short drag along the row away
         XCTAssertTrue(element("home-framework-fedramp").isHittable)
@@ -45,17 +45,24 @@ extension LensaticUITests {
             func whole(_ id: String) -> Bool { let f = element("home-framework-\(id)").frame; return f.minX >= row.minX - 1 && f.maxX <= row.maxX + 1 }
             XCTAssertTrue(whole("fedramp"), "FedRAMP is whole in the row: \(element("home-framework-fedramp").frame) in \(row)")
             XCTAssertTrue(element("home-frameworks-all").isHittable, "the way to all of them stays put")
-            if !whole("iso27001") {
-                let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.maxX - 20, dy: row.midY))
-                let to = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.maxX - 120, dy: row.midY))
-                from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
-                XCTAssertTrue(whole("iso27001"), "the row rests with ISO/IEC 27001 whole: \(element("home-framework-iso27001").frame) in \(row)")
-                XCTAssertEqual(element("home-framework-iso27001").frame.minX, row.minX, accuracy: 1, "and on its leading edge")
-                XCTAssertTrue(element("home-framework-iso27001").isHittable, "and can be tapped")
-                XCTAssertTrue(element("home-framework-iso27001").label.contains("Complements"), "with its line: \(element("home-framework-iso27001").label)")
-                to.press(forDuration: 0.1, thenDragTo: from, withVelocity: .slow, thenHoldForDuration: 0.3)
-                XCTAssertTrue(whole("fedramp"), "and back")
+            // Round 9: at least two whole chips beside "All 19" on a phone at the default size (the row leads with the
+            // content's first framework, then the shorter names), and a short drag brings the next to rest, whole
+            let chips = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'home-framework-'"))
+            func wholeChips() -> [XCUIElement] {
+                chips.allElementsBoundByIndex.filter { let f = $0.frame; return f.width > 0 && f.minX >= row.minX - 1 && f.maxX <= row.maxX + 1 }
             }
+            XCTAssertGreaterThanOrEqual(wholeChips().count, 2, "two whole chips in the row: \(wholeChips().map(\.identifier))")
+            let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.maxX - 20, dy: row.midY))
+            let to = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.maxX - 120, dy: row.midY))
+            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+            XCTAssertFalse(whole("fedramp"), "the row moved")
+            let resting = wholeChips()
+            let lead = try XCTUnwrap(resting.min { $0.frame.minX < $1.frame.minX }, "a whole chip after the drag")
+            XCTAssertEqual(lead.frame.minX, row.minX, accuracy: 1, "the row rests with a chip on its leading edge")
+            XCTAssertTrue(lead.isHittable, "and it can be tapped")
+            XCTAssertFalse(lead.label.isEmpty, "with its name and its line")
+            to.press(forDuration: 0.1, thenDragTo: from, withVelocity: .slow, thenHoldForDuration: 0.3)
+            XCTAssertTrue(whole("fedramp"), "and back")
         }
         XCTAssertTrue(element("home-framework-iso27001").isHittable || UIDevice.current.userInterfaceIdiom == .phone, "on the iPad every chip is in view")
         if UIDevice.current.userInterfaceIdiom == .phone {
@@ -95,11 +102,12 @@ extension LensaticUITests {
     func testAPlayLeadsIntoTheNavigatorAndBack() throws {
         launch(door: nil, ["-LensaticNav", "play/insiders"])
         XCTAssertTrue(element("play-screen").waitForExistence(timeout: 10))
-        // Round 8 (Ken's ruling of 1 December 2026): a play opens on its own text. Its framework links follow the text,
-        // and a row under the outline names them and goes to them
+        // Round 8 (Ken's ruling of 1 December 2026): a play opens on its own text. Its framework links follow the text.
+        // Round 9: one quiet line of two text actions under the summary; "Frameworks" names them and goes to them
         let jump = element("play-links-jump")
-        XCTAssertTrue(jump.waitForExistence(timeout: 5), "the row that goes to the play's framework links")
-        XCTAssertTrue(jump.label.contains("frameworks"), jump.label)
+        XCTAssertTrue(jump.waitForExistence(timeout: 5), "the text action that goes to the play's framework links")
+        XCTAssertTrue(jump.label.hasPrefix("Frameworks, "), jump.label)
+        XCTAssertEqual(jump.frame.midY, element("outline").frame.midY, accuracy: 2, "Outline and Frameworks share one line")
         XCTAssertLessThan(jump.frame.minY, tabBarTop(), "and it is on the play's first screen")
         jump.tap()
         sleep(1)  // the scroll settles
@@ -272,7 +280,7 @@ extension LensaticUITests {
             case "dod-zt": XCTAssertTrue(card.label.contains("days: Target Level zero trust"), card.label)
             case "fedramp": XCTAssertTrue(card.label.contains("FedRAMP Certified") && card.label.contains("days: "), card.label)
             case "iso27001": XCTAssertTrue(card.label.contains("Layers 1, 4 and 5") && card.label.contains("Accredited certification"), card.label)
-            case "attack": XCTAssertTrue(card.label.contains("Adversary column") && card.label.contains("Not a compliance check"), card.label)
+            case "attack": XCTAssertTrue(card.label.contains("Adversary Column") && card.label.contains("Not a compliance check"), card.label)
             case "sp800-53": XCTAssertTrue(card.label.contains("20 Families, 300 Controls, 714 Enhancements"), card.label)
             default: break
             }
@@ -398,6 +406,10 @@ extension LensaticUITests {
         XCTAssertEqual(title(), "GV.OC Organizational Context")
         goBack(from: "node-screen")
         tap("check-start-over", in: "check-screen")
+        // Round 9: Start Over clears every answer, so it asks first; Cancel keeps them
+        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Start Over' AND identifier != 'check-start-over'")).firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Start Over asks before it clears")
+        confirm.tap()
         var tries = 0
         while !element("check-answered").exists, tries < 20 { scroller("check-screen").swipeDown(velocity: .fast); tries += 1 }
         XCTAssertEqual(element("check-answered").label, "0 of 22 answered")
@@ -541,14 +553,18 @@ extension LensaticUITests {
         XCTAssertTrue(element("bookmark").isSelected)
         showTab("tab-home")
         XCTAssertTrue(reveal("saved-framework:fedramp", in: "home").label.contains("FedRAMP"), "Home keeps the saved framework")
-        // the widget's countdown is chosen on Home (ruling 8): Automatic until the reader picks a deadline
-        let countdown = reveal("home-widget-deadline", in: "home")
+        // the widget's countdown is chosen on My Path, under Settings (Round 9: a setting lives with what it sets, and
+        // Home's closing group is links only): Automatic until the reader picks a deadline
+        XCTAssertFalse(element("home-widget-deadline").exists, "Home holds no setting")
+        launch(door: "cloud-provider", ["-LensaticTab", "path"])
+        XCTAssertTrue(element("my-path").waitForExistence(timeout: 10))
+        let countdown = reveal("widget-deadline", in: "my-path")
         XCTAssertTrue(countdown.label.contains("Automatic"), countdown.label)
         countdown.tap()
         let choice = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Target Level zero trust'")).firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 5), "the menu offers the dated deadlines")
         choice.tap()
-        XCTAssertTrue(element("home-widget-deadline").label.contains("Target Level"), element("home-widget-deadline").label)
+        XCTAssertTrue(element("widget-deadline").label.contains("Target Level"), element("widget-deadline").label)
         // the adversary column, from the stack
         launch(door: "cloud-provider", ["-LensaticTab", "explore"])
         XCTAssertTrue(element("explore").waitForExistence(timeout: 10))

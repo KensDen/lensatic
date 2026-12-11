@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Battery checks for the iOS app (session 8, section 4.5).
 
-On every machine: the colour sets, the Library's guide.json and plays.json and What Changed's content/changes.json equal fresh
+On every machine: the colour sets, the Library's guide.json and plays.json and the list of changes, content/changes.json, equal fresh
 generations; nothing under ios/ names a forbidden API (web views, networking, stored defaults or scene state, file writes but the
 progress store's one, third-party modules, analytics or crash reporting, or anything the privacy manifest would have to declare;
 Safari's viewer only in the in-app reader, R3); the only outside addresses in the Swift sources are the policy, support and source
@@ -147,12 +147,12 @@ INFO_VALUES = {
     "CFBundleURLTypes": [{"CFBundleURLName": "io.github.kensden.lensatic", "CFBundleURLSchemes": ["lensatic"]}],
 }
 PROJECT_SETTINGS = {"PRODUCT_BUNDLE_IDENTIFIER": "io.github.kensden.lensatic", "MARKETING_VERSION": '"2.0"',
-                    # Lensatic 2.0, build 9 (Round 8, 1 December 2026: the fixes from the fresh-eyes review of build 8;
-                    # build 7 went to TestFlight on 26 November and was held, build 8 on 28 November). 2.0 is the first
-                    # public release, and its build number is above every build uploaded before it (1.0 build 4, 1.0.1
-                    # builds 5 and 6, 2.0 builds 7 and 8), so App Store Connect takes it whether it reads build numbers
-                    # per version or across the app
-                    "CURRENT_PROJECT_VERSION": '"9"', "TARGETED_DEVICE_FAMILY": '"1,2"', "CODE_SIGN_STYLE": "Automatic",
+                    # Lensatic 2.0, build 10 (Round 9, 10 December 2026: the final polish pass; build 7 went to
+                    # TestFlight on 26 November and was held, build 8 on 28 November, build 9 was Round 8's of
+                    # 1 December). 2.0 is the first public release, and its build number is above every build made
+                    # before it (1.0 build 4, 1.0.1 builds 5 and 6, 2.0 builds 7 to 9), so App Store Connect takes it
+                    # whether it reads build numbers per version or across the app
+                    "CURRENT_PROJECT_VERSION": '"10"', "TARGETED_DEVICE_FAMILY": '"1,2"', "CODE_SIGN_STYLE": "Automatic",
                     # Xcode 27's recommended settings (R5, item 13)
                     "xcodeVersion": '"27.1"', "BuildIndependentTargetsInParallel": "YES", "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
                     "ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS": "YES", "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
@@ -261,7 +261,7 @@ def check_static(rep) -> None:
     rep.check("the Library's guide.json and plays.json equal a fresh tools/build_library.py run, and every chapter's and play's summary "
               "keeps the short-text rules", [x for x in lib.stdout.splitlines() if x] or ([lib.stderr.strip()[:200]] if lib.returncode else []))
     ch = run([sys.executable, str(ROOT / "tools" / "build_changes.py"), "--check"])
-    rep.check("What Changed: content/changes.json equals a fresh tools/build_changes.py run over the content's release history",
+    rep.check("the list of changes: content/changes.json equals a fresh tools/build_changes.py run over the content's release history",
               [x for x in ch.stdout.splitlines() if x] or ([ch.stderr.strip()[:200]] if ch.returncode else []))
 
     # R4: Reduce Motion. Every animation the app and the widget start (withAnimation, .animation, a scroll or a sheet
@@ -511,7 +511,7 @@ def check_xcode(rep) -> None:
         shutil.rmtree(work.parent, ignore_errors=True)
         shutil.copytree(IOS, work / "ios", ignore=shutil.ignore_patterns("Lensatic.xcodeproj", "xcuserdata", "build", ".DS_Store"))
         for rel in ("content/stack.json", "web/src/about-photo.jpg", "tools/validate.py",  # what project.yml references outside ios/
-                    "guides/zero-trust/app/guide.json", "playbook/app/plays.json", "hub/site.json", "content/changes.json",
+                    "guides/zero-trust/app/guide.json", "playbook/app/plays.json", "hub/site.json",
                     "playbook/app/figures", "content/frameworks"):
             (work / rel).parent.mkdir(parents=True, exist_ok=True)
             if (ROOT / rel).is_dir():

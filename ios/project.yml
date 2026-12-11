@@ -19,7 +19,7 @@ attributes:
 settings:
   base:
     MARKETING_VERSION: "2.0"
-    CURRENT_PROJECT_VERSION: "9"
+    CURRENT_PROJECT_VERSION: "10"
     # Xcode 27's recommended settings (R5, item 13): user script sandboxing, generated asset and string symbols, App
     # Groups registered from the entitlements, string catalogs preferred, and the C and C++ dialects its templates use
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -62,9 +62,6 @@ targets:
         type: folder
         buildPhase: resources
       - path: ../hub/site.json
-        buildPhase: resources
-      # What Changed (R3): the list tools/build_changes.py generates from the content history, by reference
-      - path: ../content/changes.json
         buildPhase: resources
       # the framework navigator (Lensatic 2.0): the folder of framework files, by reference; adding a framework is adding
       # a file there, so the project never changes for one

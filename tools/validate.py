@@ -87,7 +87,7 @@ FONT_SHA256 = {
 # light unsharp mask, in sRGB, at the highest quality that keeps the map's page under 1 MB, every metadata segment
 # stripped; pinned by SHA-256
 ABOUT_PHOTO = ROOT / "web" / "src" / "about-photo.jpg"
-ABOUT_PHOTO_SHA256 = "0f0152debfc9b4ac1d0fdf33fc59454974c0a414180fa745d1c87b9b05569103"  # content release 1.0.1: the Atlantic shot, square, colour-corrected (Ken's pick, 6 Nov 2026)
+ABOUT_PHOTO_SHA256 = "243b94c877ab2b7bacc4b28e45ec2357d1b681dee016c5aad488562591b00957"  # Lensatic 2.0, Round 9: the Atlantic shot re-cropped wider (1200 x 620), no large map label cut at either side, the same colour correction (Ken's nit 7, 6 Dec 2026)
 CRITIQUE = ROOT / "critique"
 BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".ico", ".icns", ".zip", ".woff", ".woff2", ".ttf"}
 

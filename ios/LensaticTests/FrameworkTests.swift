@@ -299,7 +299,7 @@ final class FrameworkTests: XCTestCase {
         let g = Glance(store: store, state: .init(), today: day("2026-11-14"))
         XCTAssertNil(g.door)
         XCTAssertEqual(g.countdown?.days, 320)
-        XCTAssertEqual(g.voiceOver, "Lensatic. 320 days to Target Level. Pick a trailhead to start your path.")
+        XCTAssertEqual(g.voiceOver, "Lensatic. 320 days to Target Level. Choose a trailhead to start your path.")
         XCTAssertNil(Glance(store: store, state: .init(), today: day("2027-10-01")).countdown)
         // a trailhead the deadline does not bind still shows none
         XCTAssertNil(Glance(store: store, state: .init(door: "federal-civilian"), today: day("2026-11-14")).countdown)
@@ -343,15 +343,15 @@ final class FrameworkTests: XCTestCase {
         let model = AppModel(store: store, library: try Library.bundled(), progress: ProgressStore(url: nil), frameworks: lib)
         XCTAssertEqual(model.sitsLabel(try XCTUnwrap(lib.byId["csf20"])), "Layer 1, Outcomes")
         XCTAssertEqual(model.sitsLabel(try XCTUnwrap(lib.byId["iso27001"])), "Layers 1, 4 and 5")
-        XCTAssertEqual(model.sitsLabel(try XCTUnwrap(lib.byId["ai-rmf"])), "AI column")
-        XCTAssertEqual(model.sitsLabel(try XCTUnwrap(lib.byId["attack"])), "Adversary column")
+        XCTAssertEqual(model.sitsLabel(try XCTUnwrap(lib.byId["ai-rmf"])), "AI Column")
+        XCTAssertEqual(model.sitsLabel(try XCTUnwrap(lib.byId["attack"])), "Adversary Column")
         // the knowledge base of attacks on AI systems sits in both columns: the AI column's threats, in the adversary column
-        XCTAssertEqual(model.sitsLabel(try XCTUnwrap(lib.byId["aml"])), "AI column, Adversary column")
+        XCTAssertEqual(model.sitsLabel(try XCTUnwrap(lib.byId["aml"])), "AI Column, Adversary Column")
         XCTAssertEqual(lib.byId["aml"]?.shortName, "ATLAS")
         XCTAssertEqual(model.sitsShort(try XCTUnwrap(lib.byId["iso27001"])), "L1 L4 L5")
         let csf = try XCTUnwrap(lib.byId["csf20"])
         XCTAssertEqual(FrameworkCard.sizeShort(csf), "106 Subcategories")
-        XCTAssertEqual(FrameworkCard.sizeShort(try XCTUnwrap(lib.byId["sp800-53"])), "1,014 controls and enhancements")
+        XCTAssertEqual(FrameworkCard.sizeShort(try XCTUnwrap(lib.byId["sp800-53"])), "1,014 Controls and Enhancements")
         // a page that stops at the card says so at the top, and one whose numbers surprise says why
         XCTAssertTrue(try XCTUnwrap(lib.byId["iso27001"]?.note).contains("37 organizational, 8 people, 14 physical and 34 technological"))
         XCTAssertTrue(try XCTUnwrap(lib.byId["fedramp"]?.note).contains("was a 3PAO"))
@@ -537,7 +537,7 @@ final class FrameworkTests: XCTestCase {
         for layer in store.content.layers {
             let cards = lib.frameworks(onLayer: layer.id)
             XCTAssertFalse(cards.isEmpty, "\(layer.id) holds a card")
-            for f in cards { XCTAssertTrue(model.sitsLabel(f).contains(layer.isColumn ? layer.name : "\(layer.order)"), "\(f.id) says it sits on \(layer.id)") }
+            for f in cards { XCTAssertTrue(model.sitsLabel(f).contains(layer.isColumn ? TitleCase.apply(layer.name) : "\(layer.order)"), "\(f.id) says it sits on \(layer.id)") }
         }
         // a card that is a stack entry's own sits on that entry's layer, so the two tabs cannot disagree
         for f in lib.frameworks {

@@ -8,6 +8,8 @@ import SwiftUI
 /// A play's way into the navigator: one card for each framework it touches, with the line that says why and the count
 /// of elements. A card with elements opens to list them, each a way to that element; a card without opens the framework.
 struct PlayLinksSection: View {
+    /// The section's place in the play's scroll view, for the Frameworks action under the play's summary.
+    static let anchor = "play-links"
     @Environment(AppModel.self) private var model
     let playId: String
     @State private var open: Set<String> = []
@@ -46,45 +48,6 @@ struct PlayLinksSection: View {
             // -LensaticLinksOpen opens the first framework's elements, for the captures
             .onAppear { if CommandLine.arguments.contains("-LensaticLinksOpen"), let first = links.first(where: { !$0.nodeIds.isEmpty }) { open.insert(first.frameworkId) } }
             #endif
-        }
-    }
-}
-
-/// The row near a play's top that goes to its framework links, which follow the play's own text (Round 8): the
-/// section's name, its count, and an arrow down. Nothing where the play has no links.
-struct PlayLinksJump: View {
-    static let anchor = "play-links"
-    @Environment(AppModel.self) private var model
-    @Environment(\.scrollProxy) private var proxy
-    let playId: String
-
-    var body: some View {
-        let L = model.frameworks
-        if !L.links(forPlay: playId).isEmpty {
-            Button {
-                withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut) { proxy?.scrollTo(PlayLinksJump.anchor, anchor: .top) }
-            } label: {
-                // the Outline row's anatomy just above it: the name, its count, and a chevron, here turned down
-                HStack {
-                    Text(L.label("playsIn")).font(DS.stepStrong).foregroundStyle(Palette.fg)
-                    // the count of frameworks, as the Outline's count of sections ("8 frameworks"); the full line is
-                    // the section's own head, below
-                    Text("\(L.links(forPlay: playId).count) \(L.links(forPlay: playId).count == 1 ? "framework" : "frameworks")").font(DS.caption).foregroundStyle(Palette.fg2)
-                    Spacer(minLength: 4)
-                    Chevron().rotationEffect(.degrees(90))
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: 44)
-                .padding(.horizontal, 12)
-                .card()
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(L.label("playsIn")), \(L.linkLine(forPlay: playId))")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Goes to the section")
-            .accessibilityIdentifier("play-links-jump")
         }
     }
 }
@@ -281,7 +244,7 @@ struct HomeStory: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            // the status is always said, shown or not: "Agents are the new insiders ... 0 of 35 plays read"
+            // the status is always said, shown or not: "Agents Are the New Insiders ... 0 of 35 plays read"
             .accessibilityLabel([dotted([site.playsName, site.playsTitle], separator: ", "), story.title, wide ? story.line : story.short, status].joined(separator: ". "))
             .accessibilityHint(model.frameworks.label("storyAll").replacingOccurrences(of: "{count}", with: "\(model.library.plays.plays.count)"))
             .accessibilityAddTraits(.isButton)

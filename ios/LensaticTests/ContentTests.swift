@@ -274,6 +274,18 @@ final class ContentTests: XCTestCase {
             "NSA, nine cybersecurity information sheets (2021 to 2026) and four implementation guidelines (2026), 28 May 2026."))
         let screen = SourcesScreen(store: store)
         XCTAssertEqual(screen.groups.flatMap(\.entries).count, store.entities.count)
+        // Round 9, say it once: a row headed by the entry's name does not print the name again as title or edition
+        let csf = try XCTUnwrap(store.entities["csf20"])
+        XCTAssertTrue(Run(SourcesScreen.cite(csf)).source.hasPrefix(csf.title), "the full citation keeps the printed title")
+        XCTAssertTrue(Run(SourcesScreen.rowCite(csf)).source.hasPrefix(csf.publisher), "the row starts at the publisher: \(Run(SourcesScreen.rowCite(csf)).source)")
+        let zta = try XCTUnwrap(store.entities["sp800-207"])
+        let row = Run(SourcesScreen.rowCite(zta)).source
+        XCTAssertTrue(row.hasPrefix("Zero Trust Architecture. "), "a printed title that differs from the name stays: \(row)")
+        XCTAssertFalse(row.contains("800-207"), "and the edition the name already gives does not: \(row)")
+        for e in store.entities.values {
+            let line = Run(SourcesScreen.rowCite(e)).source
+            XCTAssertTrue(line.contains(e.publisher) && line.hasSuffix("."), "\(e.id): \(line)")
+        }
     }
 
     func testAboutCarriesTheStoryTheLicensingTheMakerAndTheVersions() throws {
@@ -331,15 +343,16 @@ final class ContentTests: XCTestCase {
         }
     }
 
-    /// The compass on a world map (Map_TopDown, v1.1 since R6, oriented to map north), 1200 px square.
+    /// The compass on a map of the Atlantic (the wide photo, re-cropped in Round 9 so no large map label is cut at a side
+    /// edge and the compass sits near the centre), 1200 px on its longest side.
     func testPhotoIsThePinnedFileAt1200OnItsLongestSide() throws {
         let data = try Data(contentsOf: XCTUnwrap(Bundle.main.url(forResource: "about-photo", withExtension: "jpg")))
         let validator = try String(contentsOf: Repo.file("validate", "py"), encoding: .utf8)
         let pin = try XCTUnwrap(validator.firstMatch(of: /ABOUT_PHOTO_SHA256 = "([0-9a-f]{64})"/)?.1)
         XCTAssertEqual(sha256(data), String(pin))
         let image = try XCTUnwrap(UIImage(data: data))
-        XCTAssertEqual(image.size.width * image.scale, 1200)
-        XCTAssertEqual(image.size.height * image.scale, 1200)
+        XCTAssertEqual(max(image.size.width, image.size.height) * image.scale, 1200)
+        XCTAssertGreaterThan(image.size.width, image.size.height, "a wide frame")
         XCTAssertEqual(store.label("aboutPhotoAlt"), "My lensatic compass, open on a world map, with its lanyard coiled around it.")
     }
 

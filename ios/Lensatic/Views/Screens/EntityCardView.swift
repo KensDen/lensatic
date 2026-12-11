@@ -2,11 +2,13 @@ import SwiftUI
 
 /// The Framework card (the redesign, R1; Framework.dc.html), for every framework, source and solution: the layer, the
 /// name, the one-line summary, three stat tiles (Binds, Due, Type), what it answers, what it goes with, one Verified
-/// row and one primary button. Provenance lives behind the Verified row and the button, in the Sources sheet.
+/// line and one primary button. Provenance lives behind the Verified line, in the Sources sheet; the button opens the
+/// document (Round 9).
 struct EntityCardView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     /// The Type tile's one-line meaning, shown under the tiles (build 6).
     @State private var showType = false
     let id: String
@@ -21,6 +23,9 @@ struct EntityCardView: View {
         }
         .background(Palette.bg)
         .toolbar(.hidden, for: .navigationBar)
+        // a card is a full screen of its own, as the mockup draws it: on a phone the tab bar steps aside while it is
+        // open, so the card's own foot (Verified and its one button) is the only bar at the bottom
+        .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
         #if DEBUG
         // -LensaticType opens the Type tile's meaning at launch, for the screenshots
         .onAppear { if CommandLine.arguments.contains("-LensaticType") { showType = true } }
@@ -84,7 +89,7 @@ struct EntityCardView: View {
                         StatTile(label: "Due", value: facts.due)
                         // the Type tile opens what its word means, in one line from the content (build 6)
                         if facts.typeMeaning != nil {
-                            Button { showType.toggle() } label: { StatTile(label: "Type", value: facts.type, opens: true) }
+                            Button { showType.toggle() } label: { StatTile(label: "Type", value: facts.type, opens: true, open: showType) }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Type, \(facts.type)")
                                 .accessibilityValue(showType ? "Expanded" : "Collapsed")
@@ -131,7 +136,9 @@ struct EntityCardView: View {
                             .lxCard()
                         }
                     }
-                    if typeSize.isAccessibilitySize { footer(e, facts).padding(.horizontal, -20) }
+                    // Round 9: on the iPad the foot follows the content, under the reading column. Pinned, it sat in the
+                    // lower corner of a tall screen, far from the card it belongs to
+                    if !pinsFoot { footer(e, facts).padding(.horizontal, -20) }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -145,7 +152,7 @@ struct EntityCardView: View {
         // the Verified row and the one primary button stay at the foot of the screen, as the mockup places them; at
         // the accessibility sizes they end the scrolling content instead, so they never cover half the screen
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !typeSize.isAccessibilitySize {
+            if pinsFoot {
                 footer(e, facts)
                     .background(Palette.bg)
                     // a short fade above the foot says the card goes on beneath it
@@ -179,8 +186,15 @@ struct EntityCardView: View {
         }
     }
 
+    /// The foot is pinned on a phone at the standard text sizes; at the accessibility sizes and on the iPad it ends
+    /// the scrolling content.
+    private var pinsFoot: Bool { !typeSize.isAccessibilitySize && sizeClass == .compact }
+
+    /// The card's foot (Round 9: two controls, two places). The status line is a quiet row, not a second card: it says
+    /// the check and its date, and opens where the entry comes from. The button does what it says: it opens the
+    /// document, in Safari inside the app. (Both opened the sheet, where a second primary button opened the document.)
     private func footer(_ e: Entity, _ facts: EntityFacts) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 4) {
             Button { model.sourcesFor = e.id } label: {
                 HStack(spacing: 10) {
                     Icon(facts.statusIcon, size: 20, color: facts.statusColor)
@@ -191,10 +205,8 @@ struct EntityCardView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Icon(.info, size: 20, color: Palette.fg2)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 4)
                 .frame(minHeight: 44)
-                .card()
                 .contentShape(Rectangle())
                 // as wide as the button under it, on the same edge
                 .frame(maxWidth: PrimaryButtonStyle.widest)
@@ -203,12 +215,20 @@ struct EntityCardView: View {
             .buttonStyle(.plain)
             .accessibilityHint("Shows where this comes from")
             .accessibilityIdentifier("verified-row")
-            Button { model.sourcesFor = e.id } label: { Text(facts.readLabel) }
+            Button {
+                if let url = URL(string: e.url) { Reader.open(url) } else { model.sourcesFor = e.id }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(facts.readLabel)
+                    Image(systemName: "arrow.up.forward").font(.footnote.weight(.bold)).accessibilityHidden(true)
+                }
+            }
                 .buttonStyle(PrimaryButtonStyle())
+                .accessibilityHint(model.store.label("opensInReader"))
                 .accessibilityIdentifier("card-read")
         }
         .padding(.horizontal, 20)
-        .padding(.top, 12)
+        .padding(.top, 4)
         .padding(.bottom, 12)
         .frame(maxWidth: LxListSurface.page)
         .frame(maxWidth: .infinity)
@@ -254,7 +274,8 @@ struct EntityFacts {
         type = TitleCase.apply(nature)
         typeMeaning = ui.natureMeaning[e.authority.nature.rawValue]
         if let q = e.answersQuestion {
-            answers = (store.label("answers"), q)
+            // the label says what is under it (Round 9): a question, the one this entry answers
+            answers = ("Question It Answers", q)
         } else if let role = e.role {
             answers = (store.label("role"), role)
         } else {
@@ -295,28 +316,26 @@ struct SourcesSheet: View {
             let facts = EntityFacts(e, store: model.store)
             let v = e.verification
             BottomSheet {
-                HStack {
-                    Text("Where This Comes From").font(DS.style(.title3)).foregroundStyle(Palette.fg).accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button { model.sourcesFor = nil } label: {
-                        Text("Done").font(DS.style(.body)).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("sources-done")
-                }
+                SheetHeader(title: "Where This Comes From", doneId: "sources-done") { model.sourcesFor = nil }
                 // the sheet's groups (build 6: the section 7 rule): each a card in the one card style on the page colour, as an
                 // inset-grouped list draws its sections, in the system's Dynamic Type styles
-                HStack(alignment: .center, spacing: 10) {
-                    Icon(facts.statusIcon, size: 22, color: facts.statusColor)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(model.store.content.ui.status[v.status.rawValue] ?? v.status.rawValue).font(DS.style(.headline)).foregroundStyle(Palette.fg)
-                        Text(checkLine(v)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                // Round 9 (say it once): the card's own line says an entry is verified, and when. The sheet does not say
+                // it again: it adds what the check was against and when the next one is due, as two facts in the list.
+                // Any other status keeps its card here, since its note is the detail the card's line points to
+                let checked = v.status == .verified && v.verifiedOn != nil
+                if !checked {
+                    HStack(alignment: .center, spacing: 10) {
+                        Icon(facts.statusIcon, size: 22, color: facts.statusColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(model.store.content.ui.status[v.status.rawValue] ?? v.status.rawValue).font(DS.style(.headline)).foregroundStyle(Palette.fg)
+                            Text(checkLine(v)).font(DS.style(.footnote)).foregroundStyle(Palette.fg2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lxCard()
+                    .accessibilityElement(children: .combine)
                 }
-                .lxCard()
-                .accessibilityElement(children: .combine)
                 VStack(spacing: 0) {
                     fact(model.store.label("publisher"), e.publisher)
                     Divider().overlay(Palette.line)
@@ -324,7 +343,15 @@ struct SourcesSheet: View {
                     Divider().overlay(Palette.line)
                     fact("Published", Rules.formatDate(e.date))
                     Divider().overlay(Palette.line)
-                    fact("Format", facts.isPDF ? "PDF" : "Web page")
+                    fact("Format", facts.isPDF ? "PDF" : "Web Page")
+                    if checked {
+                        Divider().overlay(Palette.line)
+                        fact("Checked Against", "The publisher’s copy")
+                        if let next = v.recheckAfter {
+                            Divider().overlay(Palette.line)
+                            fact("Next Check", Rules.formatDate(next))
+                        }
+                    }
                 }
                 .padding(.vertical, -16)
                 .lxCard()
@@ -339,9 +366,10 @@ struct SourcesSheet: View {
                 }
                 if let url = URL(string: e.url) {
                     Button { Reader.open(url) } label: {
+                        // the mark of a link that leaves the app's own screens, as on every other outside link (Round 9)
                         HStack(spacing: 8) {
-                            Icon(.doc, size: 18, color: Palette.onAccent)
                             Text(facts.isPDF ? "Open the PDF" : "Open the Web Page")
+                            Image(systemName: "arrow.up.forward").font(.footnote.weight(.bold)).accessibilityHidden(true)
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle(minHeight: 50, font: DS.sheetButton))
@@ -377,7 +405,7 @@ struct SourcesSheet: View {
                     Text("Documents").font(DS.style(.body)).foregroundStyle(Palette.fg)
                     Spacer()
                     Text("\(docs.count)").font(DS.style(.body)).foregroundStyle(Palette.fg2)
-                    Chevron().rotationEffect(.degrees(documentsOpen ? 90 : 0))
+                    Disclosure(open: documentsOpen)
                 }
                 .frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -432,11 +460,8 @@ struct SourcesSheet: View {
         .lxCard()
     }
 
-    private func checkLine(_ v: Verification) -> String {
-        guard v.status == .verified, let on = v.verifiedOn else { return v.note }
-        return "Checked against the publisher’s copy on \(unbroken(Rules.formatDate(on)))."
-            + (v.recheckAfter.map { " Next check by \(unbroken(Rules.formatDate($0)))." } ?? "")
-    }
+    /// The line under a status that is not a dated check: its note.
+    private func checkLine(_ v: Verification) -> String { v.note }
 
     /// A fact as a list row: the label, and its value at the trailing edge; at the accessibility sizes the value goes
     /// under the label, so neither is cut.

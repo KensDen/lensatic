@@ -214,6 +214,9 @@ struct Outline: Decodable, Sendable, Hashable {
     /// The card in the block, for a chapter outlined by its cards.
     let card: Int?
 
+    /// The entry as shown: in Title Case, as the heading it names is shown (Round 9).
+    var displayTitle: String { TitleCase.apply(title) }
+
     /// The place on screen the entry scrolls to.
     var anchor: String { card.map { "block-\(block)-card-\($0)" } ?? "block-\(block)" }
 }

@@ -47,7 +47,6 @@ enum DS {
     static let caption = font(Typo.sans, 13, .footnote)
     static let keyLabel = font(Typo.sans, 13, .footnote)
     static let layerNames = font(Typo.sans, 13, .footnote)
-    static let tab = font(Typo.sans, 11, .caption)
     // Label: mono caps
     static let eyebrow = font(Typo.monoMedium, 12, .caption)
     static let eyebrowSmall = font(Typo.monoMedium, 11, .caption)
@@ -71,6 +70,18 @@ enum Radius {
 struct Chevron: View {
     var body: some View {
         Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2.opacity(0.7))
+            .accessibilityHidden(true)
+    }
+}
+
+/// The mark of a row that opens here, in place (Round 9: a right chevron goes somewhere, a down chevron opens here).
+/// It points down while the row is closed and up while it is open. Drawn as `Chevron` is, so the two read as one family.
+struct Disclosure: View {
+    let open: Bool
+
+    var body: some View {
+        Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Palette.fg2.opacity(0.7))
+            .rotationEffect(.degrees(open ? 180 : 0))
             .accessibilityHidden(true)
     }
 }
@@ -202,14 +213,14 @@ struct SectionLabel: View {
     var tracked = true
     @ScaledMetric(relativeTo: .caption) private var spacing: CGFloat = 0.96
 
-    /// The longest header set in mono capitals. A label of a few words reads in capitals; a sentence does not ("FAMILY
-    /// AC, ACCESS CONTROL: 43 CONTROLS AND ENHANCEMENTS", the fresh-eyes review), so a longer header is set as written,
-    /// in the subtitle style.
+    /// The longest header set in mono capitals. A label of a few words reads in capitals; a long one does not ("FAMILY
+    /// AC, ACCESS CONTROL: 43 CONTROLS AND ENHANCEMENTS", the fresh-eyes review), so a longer header is set in the
+    /// subtitle style, in Title Case like every other title (Round 9, Ken's nit 1: Title Case whatever the length).
     static let capsLimit = 28
 
     var body: some View {
         if text.count > SectionLabel.capsLimit {
-            Text(text).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
+            Text(TitleCase.apply(text)).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
         } else {
@@ -277,12 +288,16 @@ struct StatTile: View {
     let value: String
     /// The tile opens something (build 6: the Type tile's meaning): a small mark beside its label says so.
     var opens = false
+    /// What it opens is showing: the mark turns up, as every mark of a thing that opens here does.
+    var open = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Text(label.uppercased()).font(DS.tileLabel).foregroundStyle(Palette.fg2)
-                if opens { Image(systemName: "info.circle").font(DS.tileLabel).foregroundStyle(Palette.fg2).accessibilityHidden(true) }
+                // Round 9: the mark of a thing that opens here (the down chevron), in place of an info glyph
+                if opens { Image(systemName: "chevron.down").font(DS.tileLabel.weight(.semibold)).foregroundStyle(Palette.fg2)
+                    .rotationEffect(.degrees(open ? 180 : 0)).accessibilityHidden(true) }
             }
             // one line by the row's arrangement (StatTileRow), never by a line limit, so the value scales in full
             Text(value).font(DS.tileValue).foregroundStyle(Palette.fg).fixedSize(horizontal: false, vertical: true)
@@ -639,51 +654,6 @@ struct CircleIconLabel: View {
     }
 }
 
-/// The tab bar as the mockups draw it: the surface colour over a hairline, the selected tab in the Framework Maps
-/// colour, every tab at least 64 by 44 points.
-struct TabBar: View {
-    @Binding var selection: AppTab
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(AppTab.allCases.enumerated()), id: \.element) { i, tab in
-                Button { selection = tab } label: {
-                    VStack(spacing: 2) {
-                        Icon(tab.icon, size: 24, color: selection == tab ? Palette.accent : Palette.fg2, relativeTo: .caption)
-                        // one line, a little smaller where five labels are tight (Lensatic 2.0: "Frameworks" is the longest),
-                        // never broken inside a word
-                        Text(tab.title).font(DS.tab).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    // as the system's tab bars do: the labels stop growing at the largest standard size, and a long
-                    // press at the accessibility sizes shows the tab in the large content viewer
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .foregroundStyle(selection == tab ? Palette.accent : Palette.fg2)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                // Round 3: Command-1 to Command-5 with a keyboard, and the pointer's highlight
-                .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
-                .lxHover()
-                .accessibilityLabel(tab.title)
-                .accessibilityAddTraits(selection == tab ? [.isSelected, .isButton] : .isButton)
-                .accessibilityIdentifier("tab-\(tab.rawValue)")
-                .accessibilityShowsLargeContentViewer {
-                    Icon(tab.icon, size: 24, color: Palette.fg2)
-                    Text(tab.title)
-                }
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
-        .background(Palette.bg2.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Main")
-    }
-}
-
 /// The bottom sheet as the Sources mockup draws it: the page colour (build 6, so the cards in it read as an inset-grouped
 /// list's sections; the surface colour until then), 22-point top corners, a short handle, sized to
 /// its content up to the full height (then it scrolls). The height is measured once, when the sheet opens: a sheet that
@@ -812,6 +782,10 @@ struct ListRow: View {
     var subtitle: String?
     var icon: IconName?
     var highlighted = false
+    /// What the row's trailing edge shows: the chevron of a row that opens a screen, a check on the one chosen among
+    /// rows that choose, or nothing (Round 9: a row that chooses carries no chevron).
+    enum Mark { case chevron, chosen, none }
+    var mark: Mark = .chevron
     /// A short value beside the title (the Welcome screen's step count, content release 1.0.1).
     var detail: String?
     /// The row's top and bottom inset: the Welcome screen's are tighter since its rows carry who each trailhead is for.
@@ -827,7 +801,7 @@ struct ListRow: View {
                 HStack {
                     if let icon { IconTile(icon: icon) }
                     Spacer()
-                    Chevron()
+                    trailing
                 }
                 Text(title).font(DS.rowTitle).foregroundStyle(Palette.fg)
                 if let subtitle { Text(subtitle).font(DS.caption).foregroundStyle(Palette.fg2) }
@@ -844,6 +818,14 @@ struct ListRow: View {
         }
     }
 
+    @ViewBuilder private var trailing: some View {
+        switch mark {
+        case .chevron: Chevron()
+        case .chosen: Image(systemName: "checkmark").font(.footnote.weight(.semibold)).foregroundStyle(Palette.accent).accessibilityHidden(true)
+        case .none: EmptyView()
+        }
+    }
+
     private var standard: some View {
         HStack(spacing: 12) {
             if let icon { IconTile(icon: icon) }
@@ -857,7 +839,7 @@ struct ListRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading)
-            Chevron()
+            trailing
         }
         .padding(.horizontal, 16)
         .padding(.vertical, verticalPadding)
@@ -1004,7 +986,6 @@ struct IconTile: View {
 enum RowIcon {
     static let glossary = "character.book.closed.fill"
     static let sources = "checkmark.seal.fill"
-    static let changes = "clock.arrow.circlepath"
     static let matrix = "square.grid.3x3.fill"
     static let aiColumn = "cpu"
     static let adversary = "exclamationmark.shield.fill"
@@ -1025,6 +1006,49 @@ enum RowIcon {
         case 4: return "slider.horizontal.3"
         default: return "checkmark.shield.fill"
         }
+    }
+}
+
+/// A sheet's header (Round 9): its title and Done. Side by side at the standard sizes; at the accessibility sizes Done
+/// takes a line of its own above the title, so the title has the sheet's width ("Where This Comes From" set one word
+/// to a line beside Done at the largest size).
+struct SheetHeader: View {
+    let title: String
+    let doneId: String
+    let done: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack { Spacer(); button }
+                heading
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline) { heading; Spacer(); button }
+        }
+    }
+
+    private var heading: some View {
+        Text(title).font(DS.style(.title3)).foregroundStyle(Palette.fg)
+            .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+    }
+
+    private var button: some View {
+        Button(action: done) {
+            Text("Done").font(DS.style(.body)).foregroundStyle(Palette.accent).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(doneId)
+    }
+}
+
+/// A jump says where it went (Round 9). A chip or a text action that scrolls the page moved nothing VoiceOver could
+/// hear: the page slid and the focus stayed on the control. The place is announced once the scroll has settled.
+@MainActor enum Spoken {
+    static func arrived(_ place: String) {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { AccessibilityNotification.Announcement(place).post() }
     }
 }
 
@@ -1050,9 +1074,9 @@ struct ListHeader: View {
     @ScaledMetric(relativeTo: .caption) private var spacing: CGFloat = 0.96
 
     var body: some View {
-        // a label in mono capitals; a longer header as written (SectionLabel.capsLimit)
+        // a label in mono capitals; a longer header in Title Case, in the subtitle style (SectionLabel.capsLimit)
         if text.count > SectionLabel.capsLimit {
-            Text(text).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
+            Text(TitleCase.apply(text)).font(DS.style(.subheadline)).foregroundStyle(Palette.fg2).fixedSize(horizontal: false, vertical: true)
         } else {
             Text(text.uppercased()).font(DS.sectionLabel).kerning(spacing).foregroundStyle(Palette.fg2)
                 .fixedSize(horizontal: false, vertical: true)
