@@ -72,10 +72,13 @@ WAYFINDER = ("Framework Maps is a wayfinder, not a crosswalk. It guides you, sho
              "the trails converge, so you know your bearing before you step into a control catalog or navigate the cyber "
              "assurance terrain.")
 # the description's second paragraph (Ken's ruling, 5 November 2026: zero trust first; Ken's ruling, 23 November 2026: the
-# frameworks the app maps, with zero trust as its sharpest route)
+# frameworks the app maps, with zero trust as its sharpest route). Round 9 (Ken's ruling, 7 December 2026: the store
+# description says the app's name, not the website's map section's): the wayfinder line is folded in here, said once, so
+# the description has no paragraph that opens on "Framework Maps"; content keeps meta.wayfinder for About and the site
 OPENING = ("Lensatic Cyber maps the U.S. public sector cyber frameworks, from CSF 2.0, SP 800-53, the RMF, FedRAMP and CMMC to "
            "the NIST AI frameworks, with zero trust as its sharpest route: SP 800-207 and the DoD and CISA maturity models. It "
-           "shows how they connect, so you know which document answers which question before you open a control catalog.")
+           "is a wayfinder, not a crosswalk: it shows how they connect, so you know which document answers which question "
+           "before you open a control catalog.")
 # the compass story leads the description (R5, nits v0.5 item 17): two plain sentences in the maker's own words, the
 # second word for word from the content's Why the name; the settled opening follows it
 STORY = ("I learned land navigation with a lensatic compass in the Army, and more than 20 years later it still points north. "
@@ -115,8 +118,8 @@ NULLABLE = ("secondaryCategory", "whatsNew")  # null: no secondary category, and
 # version has no What's New field in App Store Connect, so nothing in the listing may read as new in 2.0 or compare the
 # app with an earlier one; the review notes say what became of the earlier submission, in one sentence
 FIRST_VERSION = "2.0"
-REVIEW_WITHDRAWN = ("2.0 is the app’s first release on the App Store; an earlier submission, 1.0.1 (6), was withdrawn before a "
-                    "decision and replaced by this build.")
+REVIEW_WITHDRAWN = ("Version 1.0.1 (build 6) was approved on 24 November 2026 and never released; this build, version 2.0, "
+                    "replaces it as the app’s first public release.")
 # the first release's rules, matched case-insensitively on the fields a customer reads and on the review notes (bar the
 # withdrawn submission's sentence)
 FIRST_RELEASE_FIELDS = ("subtitle", "promotionalText", "description", "reviewNotes")
@@ -241,47 +244,47 @@ def app_facts(d: dict) -> dict:
 
 
 def build_description(d: dict) -> str:
-    """The compass story (R5); the settled opening; the wayfinder line; what the app does with the map (build 2, R4);
+    """The compass story (R5); the settled opening, with the wayfinder line folded in (Round 9); the navigator and the two companions;
     What's inside, the app's own screens and features in Title Case, each with what it does, counts and names from the
     content; the offline line; the not-affiliated sentence. The story leads, so the closing Why the name paragraph went."""
     meta, f = d["meta"], app_facts(d)
     n = lambda k: WORDS.get(k, str(k))
     doors = ", ".join(f["doors"][:-1]) + f", or {f['doors'][-1]}"
-    path = (f"{STORE_NAME} turns that map into a path. Tell it where you stand and it lists the frameworks that apply to you, in "
-            f"order, as steps you check off, and counts down to the next deadline wherever a source dates one. Beside the map sit two companions to read "
-            f"on your phone: {f['guide']}, a zero trust field guide, and {f['playbook']}, a playbook of {f['plays']} plays.")
-    # Lensatic 2.0 (Round 3): the framework navigator, said once in a paragraph of its own and first under What's Inside
-    # Round 5: said as a first release (Ken's ruling, 23 November 2026), with no version that adds it
+    # Round 9 (Ken's rulings of 7 and 10 December 2026): nothing said twice. The paragraphs say what the app holds, once:
+    # the navigator's size and the two companions; what each screen does is under What's Inside and nowhere above it.
+    # The What Changed bullet went with the screen
     navigator = (f"Its framework navigator holds {f['frameworks']} frameworks as cards, each opened down to its controls, outcomes "
-                 f"or techniques by the publisher's own identifiers, {f['elements']:,} elements in all, with comparisons that give no "
-                 f"score and self-checks whose answers stay on your device.")
+                 f"or techniques by the publisher's own identifiers, {f['elements']:,} elements in all.")
+    # the fresh-eyes read of 10 December 2026 (said twice): the plays' links are said here, with the playbook, and not
+    # again as a bullet; the guide is "an eight-week field guide", not zero trust twice in six words
+    guide = load(ROOT / "guides" / "zero-trust" / "app" / "guide.json")  # the generated guide: its core weeks, then a track's
+    weeks = len(guide["core"]) + len(guide["tracks"][0]["weeks"])
+    guide_kind = f"{'an' if n(weeks)[0] in 'aeiou' else 'a'} {n(weeks)}-week field guide"
+    companions = (f"Beside the map sit two companions to read on your phone: {f['guide']}, {guide_kind}, and "
+                  f"{f['playbook']}, a playbook of {f['plays']} plays, each linked to the framework elements it touches.")
     items = [
-        ("Frameworks", "what each framework is for, who it binds, how it is assessed, how big it is and where it sits, then its "
-                       "structure, its baselines, its sources and its publisher's terms"),
-        ("Compare", f"any two frameworks side by side, {n(f['compares'])} of them written up; an overlap is counted only where a "
-                    "publisher prints a crosswalk"),
+        ("Frameworks", "what each one is for, who it binds, how it is assessed and where it sits, with its baselines and "
+                       "its publisher's terms"),
+        ("Compare", f"any two frameworks side by side with no score, {n(f['compares'])} of them written up; an overlap is counted "
+                    "only where a publisher prints a crosswalk"),
         ("Self-Checks", f"{n(f['checks'])} short readiness checks, each tied to one framework, ending in what to do next"),
-        # Round 3: Home leads with the story, and every play is tied to the frameworks
-        # Round 5: Home's doors are My Path and the field guide since Round 4 (the door, the question and the tab are one name)
-        ("Home", f"the lead story, {f['story']}, with {' and '.join(f['storyPlays'])} to start; your zero trust countdown; and the doors "
-                 "to My Path and the field guide, with your saved items"),
-        ("Plays", f"each of the {f['plays']} plays linked to the controls, outcomes and techniques it touches"),
-        ("My Path", f"pick one of {n(len(f['doors']))} trailheads ({doors}) and get your frameworks in order, as steps you check off"),
-        ("Countdown", "the days to your next deadline where a source dates one, each date taken from that source"),
-        ("What Changed", "new documents, links and deadlines in the frameworks, newest first, with each source check a tap away"),
-        ("Explore", f"the stack in {n(f['layers'])} layers beside the AI column, the matrix of pillars and functions, and the "
-                    f"{n(f['functions'])} functions"),
-        ("Search", "one search across frameworks, their elements by identifier, path steps, the field guide, the playbook and the glossary, with results in iOS search too"),
-        ("Sources", "every framework with its publisher, edition and date, a link to the primary that opens inside the app, and "
+        ("Home", f"the lead story, {f['story']}, with {n(len(f['storyPlays']))} plays to start, and whatever you have saved"),
+        ("My Path", f"choose one of {n(len(f['doors']))} trailheads ({doors}) and get the frameworks that apply to you, in order, as "
+                    "steps you check off"),
+        ("Countdown", "the days to your next deadline, each date taken from its source, in the app and on a Home Screen "
+                      "widget in two sizes"),
+        ("Explore", f"the stack in {n(f['layers'])} layers beside the AI column, the {n(f['functions'])} functions, and the matrix "
+                    "that crosses them with the pillars"),
+        ("Search", "one search across everything here, down to an element's identifier, with results in iOS search too"),
+        ("Sources", "every source with its publisher, edition and date, a link to the primary that opens inside the app, and "
                     "the date it was last verified"),
         ("iPad", "Frameworks in two panes, with keyboard shortcuts and pointer support"),
-        ("Home Screen Widget", "your countdown and next step, in small and medium sizes"),
         ("Siri and Shortcuts", "ask for your next step, open Search, or open any framework, step or play"),
         ("Share", "a clean card of a framework or a step, with its source link"),
         ("Glossary", "every abbreviation spelled out, with a plain sentence on what it is"),
     ]
     inside = "\n".join([WHATS_INSIDE] + [f"- {k}: {v}" for k, v in items])
-    parts = [STORY, OPENING, as_store(resolve(d, meta["wayfinder"])), path, navigator, inside,
+    parts = [STORY, OPENING, navigator, companions, inside,
              resolve(d, meta["about"]["offline"]), resolve(d, meta["about"]["notAffiliated"])]
     return curl("\n\n".join(parts))  # curly quotes and apostrophes, as on the site and in the app (R6)
 
@@ -369,8 +372,8 @@ def check(rep) -> None:
         errs.append("the story's second sentence is not Why the name's own words")
     if len(paras) < 2 or paras[1] != OPENING:
         errs.append("the description's second paragraph is not the settled opening")
-    if len(paras) < 3 or paras[2] != as_store(WAYFINDER):
-        errs.append("the description's third paragraph is not the wayfinder line with the store name")
+    if "Framework Maps" in str(listing.get("description", "")):
+        errs.append("the description names the website's map section; in the store the app is Lensatic Cyber (Ken's ruling, 7 December 2026)")
     if listing.get("promotionalText") != promotional(PITCH):
         errs.append("the promotional text is not the pitch (with the store name where it fits the limit)")
     if listing.get("promotionalText") != build_promotional(d):
