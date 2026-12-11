@@ -141,10 +141,12 @@ struct MyPathView: View {
         // a step opened from Search, a saved item or iOS search: open it in place and bring it into view
         .onAppear {
             focus(proxy)
+            #if DEBUG
             // -LensaticScrollTo <id> brings a part of the page into view at launch, for the captures
             if let target = AppModel.debugScrollTo {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { proxy.scrollTo(target, anchor: .bottom) }
             }
+            #endif
         }
         .onChange(of: model.pathFocus) { focus(proxy) }
         }
